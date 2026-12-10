@@ -1,0 +1,6 @@
+{
+  "name": "Quản Lý Ghi Chú Cá Nhân",
+  "description": "Ứng dụng quản lý ghi chú cá nhân đa sắc màu với phân loại thông minh, thống kê trực quan và trợ lý AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

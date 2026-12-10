@@ -1,0 +1,3911 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Ghi Chú Cá Nhân</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================
+       1. BIẾN MÀU SẮC & THIẾT LẬP CƠ BẢN (TỐI GIẢN - SANG TRỌNG)
+       ========================================================= */
+    :root {
+      --bg-page: #F9FAFB;
+      --surface-white: #FFFFFF;
+      --surface-soft: #F9FAFB;
+      --surface-muted: #F3F4F6;
+
+      /* Tối đa 3 cấp màu chữ */
+      --text-primary: #0A0A0A;
+      --text-secondary: #4B5563;
+      --text-muted: #6B7280;
+
+      /* 1 màu accent duy nhất: Vàng đồng (#B08D57) */
+      --accent: #B08D57;
+      --accent-hover: #9A7A49;
+      --accent-soft: #FAF7F2;
+      --accent-border: #DFD3BF;
+
+      /* Giữ alias biến cũ để tương thích JS đổi màu nếu cần */
+      --orange-primary: var(--accent);
+      --orange-deep: var(--accent);
+      --orange-soft: var(--accent-soft);
+      --orange-border: var(--accent-border);
+      --orange-glow: transparent;
+
+      --border-soft: #E5E7EB;
+      --border-strong: #D1D5DB;
+      --danger: #991B1B;
+      --danger-soft: #FEF2F2;
+      --danger-border: #FECACA;
+      --success: #166534;
+
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+      --transition-smooth: background-color 180ms ease, border-color 180ms ease, color 180ms ease, opacity 180ms ease;
+
+      /* Bảng màu ghi chú (chế độ sáng - tiết chế) */
+      --note-tint-default: #FFFFFF;
+      --note-tint-red: #FCF8F8;
+      --note-tint-orange: #FCF9F5;
+      --note-tint-yellow: #FCFBF5;
+      --note-tint-green: #F7FAF8;
+      --note-tint-blue: #F7F9FC;
+      --note-tint-purple: #FAF8FC;
+    }
+
+    /* Dark Mode Theme */
+    [data-theme="dark"] {
+      --bg-page: #0A0A0A;
+      --surface-white: #121212;
+      --surface-soft: #181818;
+      --surface-muted: #222222;
+
+      --text-primary: #F9FAFB;
+      --text-secondary: #D1D5DB;
+      --text-muted: #6B7280;
+
+      --accent: #B08D57;
+      --accent-hover: #C2A06B;
+      --accent-soft: #1E1B16;
+      --accent-border: #5C4B32;
+
+      --border-soft: #262626;
+      --border-strong: #374151;
+      --danger: #DC2626;
+      --danger-soft: #1F1212;
+      --danger-border: #5C2222;
+      --success: #22C55E;
+
+      /* Bảng màu ghi chú (chế độ tối) */
+      --note-tint-default: #121212;
+      --note-tint-red: #1A1414;
+      --note-tint-orange: #1A1612;
+      --note-tint-yellow: #1A1812;
+      --note-tint-green: #121A15;
+      --note-tint-blue: #12161D;
+      --note-tint-purple: #18141D;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      border-radius: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      min-height: 100vh;
+      padding: 48px 24px;
+      color: var(--text-primary);
+      line-height: 1.65;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Khung chính chứa ứng dụng */
+    .app-container {
+      width: 100%;
+      max-width: 960px;
+      background-color: var(--surface-white);
+      border: 1px solid var(--border-soft);
+      padding: 48px;
+      position: relative;
+      transition: var(--transition-smooth);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================================
+       2. HEADER, NÚT DARK MODE & THANH 3 TAB
+       ========================================================= */
+    .app-header {
+      text-align: center;
+      margin-bottom: 32px;
+      position: relative;
+      padding: 0 96px;
+    }
+
+    .app-header h1 {
+      font-family: var(--font-serif);
+      font-size: 2rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: -0.015em;
+      line-height: 1.3;
+      margin-bottom: 8px;
+    }
+
+    .app-header p {
+      font-size: 0.9375rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .theme-toggle-btn {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--border-soft);
+      background-color: var(--surface-white);
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition-smooth);
+    }
+
+    .theme-toggle-btn:hover {
+      border-color: var(--text-primary);
+      color: var(--text-primary);
+      background-color: var(--surface-soft);
+    }
+
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+      border-bottom: 1px solid var(--border-soft);
+      margin-bottom: 32px;
+    }
+
+    .nav-tab {
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      padding: 16px;
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: -1px;
+      transition: var(--transition-smooth);
+    }
+
+    .nav-tab:hover {
+      color: var(--text-primary);
+    }
+
+    .nav-tab.active {
+      color: var(--text-primary);
+      font-weight: 600;
+      border-bottom-color: var(--text-primary);
+    }
+
+    .nav-badge {
+      background-color: var(--surface-muted);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-soft);
+      padding: 2px 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .nav-tab.active .nav-badge {
+      background-color: var(--text-primary);
+      color: var(--surface-white);
+      border-color: var(--text-primary);
+    }
+
+    /* =========================================================
+       3. MÀN HÌNH 1: THANH TIẾN TRÌNH 3 BƯỚC
+       ========================================================= */
+    .edit-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background-color: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--text-primary);
+      padding: 12px 16px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-bottom: 24px;
+    }
+
+    .btn-cancel-edit {
+      background: var(--surface-white);
+      border: 1px solid var(--border-soft);
+      color: var(--text-primary);
+      padding: 6px 14px;
+      font-family: inherit;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .btn-cancel-edit:hover {
+      border-color: var(--text-primary);
+      background-color: var(--surface-soft);
+    }
+
+    .progress-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 32px;
+      position: relative;
+      padding: 0 16px;
+    }
+
+    .progress-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+      position: relative;
+      z-index: 1;
+    }
+
+    .progress-step:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      width: 100%;
+      height: 1px;
+      background-color: var(--border-soft);
+      z-index: -1;
+      transition: background-color 180ms ease;
+    }
+
+    .progress-step.completed:not(:last-child)::after {
+      background-color: var(--text-primary);
+    }
+
+    .step-circle {
+      width: 32px;
+      height: 32px;
+      background-color: var(--surface-white);
+      border: 1px solid var(--border-soft);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 500;
+      font-size: 0.8125rem;
+      margin-bottom: 8px;
+      transition: var(--transition-smooth);
+    }
+
+    .step-label {
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      transition: color 180ms ease;
+    }
+
+    .progress-step.active .step-circle {
+      border-color: var(--accent);
+      background-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .progress-step.active .step-label {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .progress-step.completed .step-circle {
+      background-color: var(--text-primary);
+      border-color: var(--text-primary);
+      color: var(--surface-white);
+    }
+
+    .progress-step.completed .step-label {
+      color: var(--text-primary);
+    }
+
+    /* =========================================================
+       4. FORM, Ô NHẬP LIỆU & GỢI Ý TIÊU ĐỀ AI
+       ========================================================= */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 24px;
+    }
+
+    .form-group {
+      margin-bottom: 24px;
+    }
+
+    label {
+      display: block;
+      font-weight: 500;
+      font-size: 0.875rem;
+      margin-bottom: 8px;
+      color: var(--text-primary);
+      letter-spacing: 0.01em;
+    }
+
+    .required {
+      color: var(--accent);
+      margin-left: 2px;
+    }
+
+    .title-input-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .title-input-row input {
+      flex: 1;
+    }
+
+    .btn-suggest-title {
+      padding: 0 16px;
+      border: 1px solid var(--border-soft);
+      background-color: var(--surface-soft);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .btn-suggest-title:hover:not(:disabled) {
+      border-color: var(--text-primary);
+      background-color: var(--surface-muted);
+    }
+
+    .btn-suggest-title:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .title-suggestions-box {
+      margin-top: 8px;
+      padding: 12px 16px;
+      background-color: var(--surface-soft);
+      border: 1px solid var(--border-soft);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-suggestions-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    .title-suggestion-chip {
+      border: 1px solid var(--border-soft);
+      background-color: var(--surface-white);
+      color: var(--text-primary);
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      text-align: left;
+    }
+
+    .title-suggestion-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    input[type="text"],
+    input[type="url"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 12px 16px;
+      border: 1px solid var(--border-soft);
+      font-family: inherit;
+      font-size: 0.9375rem;
+      color: var(--text-primary);
+      background-color: var(--surface-white);
+      transition: var(--transition-smooth);
+      outline: none;
+    }
+
+    input[type="text"]:hover,
+    input[type="url"]:hover,
+    input[type="date"]:hover,
+    select:hover,
+    textarea:hover {
+      border-color: var(--border-strong);
+    }
+
+    input[type="text"]:focus,
+    input[type="url"]:focus,
+    input[type="date"]:focus,
+    select:focus,
+    textarea:focus,
+    .tags-wrapper.focused {
+      border-color: var(--text-primary);
+      background-color: var(--surface-white);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 140px;
+      line-height: 1.65;
+    }
+
+    .char-counter {
+      text-align: right;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    .char-counter.near-limit {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* =========================================================
+       5. 4 CARD LOẠI TÀI LIỆU (TỐI GIẢN, ĐƠN SẮC)
+       ========================================================= */
+    .type-cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .type-card {
+      border: 1px solid var(--border-soft);
+      padding: 20px 12px;
+      background-color: var(--surface-white);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: var(--transition-smooth);
+    }
+
+    .type-card:hover {
+      border-color: var(--border-strong);
+      background-color: var(--surface-soft);
+      color: var(--text-primary);
+    }
+
+    .type-card.selected {
+      border-color: var(--text-primary);
+      background-color: var(--surface-soft);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .realistic-icon {
+      width: 40px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .icon-pdf-sheet {
+      width: 28px;
+      height: 34px;
+      background-color: var(--surface-white);
+      border: 1px solid var(--border-strong);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 4px;
+    }
+
+    .icon-pdf-sheet::before {
+      display: none;
+    }
+
+    .icon-pdf-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-bottom: 4px;
+    }
+
+    .icon-pdf-lines span {
+      height: 1.5px;
+      background-color: var(--border-strong);
+      display: block;
+    }
+
+    .icon-pdf-lines span:first-child { width: 65%; }
+    .icon-pdf-lines span:last-child { width: 85%; }
+
+    .icon-pdf-badge {
+      background-color: var(--text-primary);
+      color: var(--surface-white);
+      font-size: 6px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-align: center;
+      padding: 2px 0;
+    }
+
+    .icon-video-player {
+      width: 38px;
+      height: 28px;
+      background-color: var(--surface-white);
+      border: 1px solid var(--border-strong);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-video-player::before {
+      display: none;
+    }
+
+    .icon-play-btn {
+      width: 14px;
+      height: 14px;
+      border: 1px solid var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-play-btn::after {
+      content: "";
+      margin-left: 1.5px;
+      border-style: solid;
+      border-width: 3px 0 3px 5px;
+      border-color: transparent transparent transparent var(--text-primary);
+    }
+
+    .icon-video-bar {
+      position: absolute;
+      bottom: 3px;
+      left: 4px;
+      right: 4px;
+      height: 2px;
+      background-color: var(--border-soft);
+    }
+
+    .icon-video-bar::after {
+      content: "";
+      display: block;
+      width: 48%;
+      height: 100%;
+      background-color: var(--text-primary);
+    }
+
+    .icon-link-tile {
+      width: 34px;
+      height: 34px;
+      background-color: var(--surface-white);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-link-tile svg path {
+      stroke: var(--text-primary) !important;
+    }
+
+    .icon-note-pad {
+      width: 28px;
+      height: 34px;
+      position: relative;
+    }
+
+    .icon-note-pad::before {
+      display: none;
+    }
+
+    .icon-note-front {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background-color: var(--surface-white);
+      border: 1px solid var(--border-strong);
+    }
+
+    .icon-note-header {
+      height: 6px;
+      background-color: var(--text-primary);
+    }
+
+    .icon-note-lines {
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .icon-note-lines span {
+      height: 1.5px;
+      background-color: var(--border-strong);
+      display: block;
+    }
+
+    .icon-note-lines span:nth-child(1) { width: 55%; background-color: var(--text-primary); }
+    .icon-note-lines span:nth-child(2) { width: 90%; }
+    .icon-note-lines span:nth-child(3) { width: 72%; }
+
+    /* =========================================================
+       6. THẺ PHÂN LOẠI & BẢNG CHỌN MÀU GHI CHÚ
+       ========================================================= */
+    .tags-wrapper {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border: 1px solid var(--border-soft);
+      min-height: 48px;
+      cursor: text;
+      background-color: var(--surface-white);
+      transition: var(--transition-smooth);
+    }
+
+    .tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: var(--surface-muted);
+      color: var(--text-primary);
+      border: 1px solid var(--border-soft);
+      padding: 4px 10px;
+      font-size: 0.8125rem;
+      font-weight: 500;
+    }
+
+    .tag-chip button {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 2px;
+      font-weight: 600;
+      transition: var(--transition-smooth);
+    }
+
+    .tag-chip button:hover {
+      color: var(--text-primary);
+    }
+
+    .tags-input {
+      border: none !important;
+      background: transparent !important;
+      padding: 4px !important;
+      flex: 1;
+      min-width: 140px;
+      font-size: 0.9375rem;
+      outline: none;
+    }
+
+    .helper-text {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    /* 7 ô vuông chọn màu ghi chú */
+    .color-picker-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .color-dot {
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+      position: relative;
+      transition: var(--transition-smooth);
+    }
+
+    .color-dot:hover {
+      opacity: 0.8;
+    }
+
+    .color-dot.selected {
+      outline: 2px solid var(--text-primary);
+      outline-offset: 2px;
+    }
+
+    .color-dot[data-color="default"] { background-color: var(--surface-white); }
+    .color-dot[data-color="red"]     { background-color: #B91C1C; }
+    .color-dot[data-color="orange"]  { background-color: #B08D57; }
+    .color-dot[data-color="yellow"]  { background-color: #A16207; }
+    .color-dot[data-color="green"]   { background-color: #15803D; }
+    .color-dot[data-color="blue"]    { background-color: #1E3A8A; }
+    .color-dot[data-color="purple"]  { background-color: #581C87; }
+
+    /* =========================================================
+       7. KHU XEM TRƯỚC & KHU KẾT QUẢ AI
+       ========================================================= */
+    .preview-box {
+      margin-top: 8px;
+      margin-bottom: 24px;
+      padding: 24px;
+      background-color: var(--surface-soft);
+      border: 1px solid var(--border-soft);
+    }
+
+    .preview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .preview-word-count {
+      text-transform: none;
+      letter-spacing: normal;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .preview-title {
+      font-family: var(--font-serif);
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+      word-break: break-word;
+    }
+
+    .preview-content {
+      font-size: 0.9375rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      margin-bottom: 16px;
+      word-break: break-word;
+      white-space: pre-line;
+    }
+
+    .preview-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .preview-placeholder {
+      color: var(--text-muted);
+      font-style: italic;
+      font-size: 0.9375rem;
+    }
+
+    /* Hộp kết quả AI */
+    .ai-box {
+      margin-bottom: 24px;
+      padding: 24px;
+      background-color: var(--surface-soft);
+      color: var(--text-primary);
+      border: 1px solid var(--border-soft);
+      border-left: 2px solid var(--accent);
+    }
+
+    .ai-box-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .ai-box-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ai-summary-text {
+      font-size: 0.9375rem;
+      line-height: 1.65;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+    }
+
+    .ai-tags-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-soft);
+    }
+
+    .ai-tags-list {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ai-tag-pill {
+      background-color: var(--surface-white);
+      border: 1px solid var(--border-soft);
+      color: var(--text-secondary);
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+
+    .btn-apply-ai {
+      background-color: var(--surface-white);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      padding: 8px 16px;
+      font-family: inherit;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .btn-apply-ai:hover {
+      border-color: var(--text-primary);
+      background-color: var(--surface-muted);
+    }
+
+    /* =========================================================
+       8. CÁC NÚT HÀNH ĐỘNG & JSON OUTPUT
+       ========================================================= */
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: flex-end;
+      align-items: center;
+      padding-top: 8px;
+    }
+
+    .btn {
+      padding: 12px 24px;
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: var(--transition-smooth);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-reset {
+      background-color: var(--surface-white);
+      color: var(--text-primary);
+      border-color: var(--border-soft);
+    }
+
+    .btn-reset:hover:not(:disabled) {
+      border-color: var(--text-primary);
+      background-color: var(--surface-soft);
+    }
+
+    .btn-ai {
+      background-color: var(--text-primary);
+      color: var(--surface-white);
+      border-color: var(--text-primary);
+    }
+
+    .btn-ai:hover:not(:disabled) {
+      opacity: 0.86;
+    }
+
+    /* Màu accent duy nhất dành cho CTA chính */
+    .btn-save {
+      background-color: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .btn-save:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .json-output-box {
+      margin-top: 32px;
+      background-color: var(--surface-soft);
+      color: var(--text-primary);
+      border: 1px solid var(--border-soft);
+      padding: 24px;
+      overflow-x: auto;
+    }
+
+    .json-output-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .json-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-mini-dark {
+      background-color: var(--surface-white);
+      color: var(--text-primary);
+      border: 1px solid var(--border-soft);
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .btn-mini-dark:hover {
+      border-color: var(--text-primary);
+    }
+
+    .json-output-box pre {
+      font-family: Consolas, Monaco, 'Courier New', monospace;
+      font-size: 0.8125rem;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* =========================================================
+       9. MÀN HÌNH 2: DANH SÁCH GHI CHÚ, PIN & MÀU SẮC
+       ========================================================= */
+    .list-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .list-header h2 {
+      font-family: var(--font-serif);
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .list-header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-compact {
+      padding: 10px 16px;
+      font-size: 0.8125rem;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .search-wrap {
+      position: relative;
+    }
+
+    .search-wrap svg {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-wrap input {
+      padding-left: 40px;
+    }
+
+    .stats-bar {
+      background-color: var(--surface-soft);
+      border: 1px solid var(--border-soft);
+      padding: 12px 16px;
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+      margin-bottom: 24px;
+      line-height: 1.6;
+    }
+
+    .stats-bar strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 16px;
+    }
+
+    .note-card {
+      background-color: var(--surface-white);
+      border: 1px solid var(--border-soft);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      position: relative;
+    }
+
+    .note-card:hover {
+      border-color: var(--text-primary);
+      background-color: var(--surface-soft);
+    }
+
+    .note-card.pinned {
+      border-color: var(--accent);
+    }
+
+    /* Viền trái màu sắc ghi chú (2px tinh tế) */
+    .note-card[data-color="red"]    { border-left: 3px solid #B91C1C; }
+    .note-card[data-color="orange"] { border-left: 3px solid #B08D57; }
+    .note-card[data-color="yellow"] { border-left: 3px solid #A16207; }
+    .note-card[data-color="green"]  { border-left: 3px solid #15803D; }
+    .note-card[data-color="blue"]   { border-left: 3px solid #1E3A8A; }
+    .note-card[data-color="purple"] { border-left: 3px solid #581C87; }
+
+    .note-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .note-card-badges {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .type-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      border: 1px solid var(--border-soft);
+      background-color: var(--surface-soft);
+      color: var(--text-secondary);
+    }
+
+    .badge-pdf {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .badge-video {
+      background-color: var(--text-primary);
+      color: var(--surface-white);
+      border-color: var(--text-primary);
+    }
+
+    .badge-link {
+      background-color: var(--surface-muted);
+      color: var(--text-primary);
+    }
+
+    .badge-note {
+      background-color: var(--surface-white);
+      color: var(--text-secondary);
+    }
+
+    .badge-pinned {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      padding: 3px 8px;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .note-top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pin-btn {
+      border: 1px solid var(--border-soft);
+      background: var(--surface-white);
+      width: 28px;
+      height: 28px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      opacity: 0.65;
+      transition: var(--transition-smooth);
+    }
+
+    .pin-btn:hover,
+    .pin-btn.active {
+      opacity: 1;
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+    }
+
+    .note-date {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .note-card-title {
+      font-family: var(--font-serif);
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-top: 12px;
+      margin-bottom: 8px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .note-card-content {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      word-break: break-word;
+    }
+
+    .note-card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .note-card-tags .tag-chip {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+    }
+
+    .note-card-actions {
+      display: flex;
+      gap: 8px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-soft);
+    }
+
+    .card-btn {
+      flex: 1;
+      padding: 8px;
+      border: 1px solid var(--border-soft);
+      background-color: var(--surface-white);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: var(--transition-smooth);
+    }
+
+    .card-btn:hover {
+      border-color: var(--text-primary);
+      background-color: var(--surface-muted);
+    }
+
+    .card-btn.edit:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background-color: var(--accent-soft);
+    }
+
+    .card-btn.delete:hover {
+      background-color: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 64px 24px;
+      background-color: var(--surface-soft);
+      border: 1px solid var(--border-soft);
+    }
+
+    .empty-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 16px;
+      background-color: var(--surface-white);
+      border: 1px solid var(--border-soft);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .empty-state p {
+      color: var(--text-secondary);
+      font-size: 0.9375rem;
+      margin-bottom: 24px;
+    }
+
+    /* =========================================================
+       10. MÀN HÌNH 3: TAB THỐNG KÊ (BIỂU ĐỒ CSS THUẦN)
+       ========================================================= */
+    .stats-overview-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-kpi-card {
+      background-color: var(--surface-soft);
+      border: 1px solid var(--border-soft);
+      padding: 24px;
+    }
+
+    .stat-kpi-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .stat-kpi-value {
+      font-family: var(--font-serif);
+      font-size: 1.75rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .stat-kpi-value.accent {
+      color: var(--accent);
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    .chart-card {
+      background-color: var(--surface-white);
+      border: 1px solid var(--border-soft);
+      padding: 24px;
+    }
+
+    .chart-card.full-span {
+      grid-column: 1 / -1;
+    }
+
+    .chart-title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-primary);
+      margin-bottom: 24px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    /* Biểu đồ tròn CSS conic-gradient (giữ bo tròn kỹ thuật cho biểu đồ tròn) */
+    .pie-layout {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      flex-wrap: wrap;
+      gap: 24px;
+    }
+
+    .pie-chart {
+      width: 144px;
+      height: 144px;
+      border-radius: 50%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-muted);
+    }
+
+    .pie-chart-hole {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: var(--surface-white);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .pie-chart-hole strong {
+      font-family: var(--font-serif);
+      font-size: 1.25rem;
+      color: var(--text-primary);
+    }
+
+    .pie-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 140px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .legend-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+    }
+
+    /* Biểu đồ cột 7 ngày gần nhất */
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 8px;
+      height: 160px;
+      padding-top: 24px;
+    }
+
+    .bar-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .bar-count {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .bar-track {
+      width: 100%;
+      max-width: 28px;
+      height: 100px;
+      background-color: var(--surface-muted);
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      width: 100%;
+      background-color: var(--text-primary);
+      transition: height 200ms ease;
+    }
+
+    .bar-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Top 5 thẻ thanh ngang */
+    .top-tags-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .top-tag-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .top-tag-name {
+      width: 128px;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--text-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .top-tag-bar-bg {
+      flex: 1;
+      height: 8px;
+      background-color: var(--surface-muted);
+      overflow: hidden;
+    }
+
+    .top-tag-bar-fill {
+      height: 100%;
+      background-color: var(--accent);
+      transition: width 200ms ease;
+    }
+
+    .top-tag-count {
+      width: 48px;
+      text-align: right;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .danger-zone {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding: 24px;
+      border: 1px solid var(--danger-border);
+      background-color: var(--danger-soft);
+    }
+
+    .danger-zone h4 {
+      color: var(--danger);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .danger-zone p {
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+    }
+
+    /* =========================================================
+       11. MODAL CHI TIẾT, QUIZ, CHAT AI & XÁC NHẬN
+       ========================================================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(10, 10, 10, 0.65);
+      z-index: 9000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 640px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background-color: var(--surface-white);
+      color: var(--text-primary);
+      border: 1px solid var(--border-soft);
+      padding: 32px;
+      position: relative;
+    }
+
+    .modal-dialog.small {
+      max-width: 440px;
+      text-align: center;
+    }
+
+    /* Nền modal chi tiết đổi nhẹ theo màu ghi chú */
+    .modal-dialog[data-note-color="default"] { background-color: var(--note-tint-default); }
+    .modal-dialog[data-note-color="red"]     { background-color: var(--note-tint-red); }
+    .modal-dialog[data-note-color="orange"]  { background-color: var(--note-tint-orange); }
+    .modal-dialog[data-note-color="yellow"]  { background-color: var(--note-tint-yellow); }
+    .modal-dialog[data-note-color="green"]   { background-color: var(--note-tint-green); }
+    .modal-dialog[data-note-color="blue"]    { background-color: var(--note-tint-blue); }
+    .modal-dialog[data-note-color="purple"]  { background-color: var(--note-tint-purple); }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-family: var(--font-serif);
+      font-size: 1.375rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .modal-close {
+      background-color: var(--surface-white);
+      border: 1px solid var(--border-soft);
+      width: 32px;
+      height: 32px;
+      font-size: 1.125rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: var(--transition-smooth);
+    }
+
+    .modal-close:hover {
+      border-color: var(--text-primary);
+      color: var(--text-primary);
+      background-color: var(--surface-soft);
+    }
+
+    .modal-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .modal-content-body {
+      background-color: var(--surface-white);
+      border: 1px solid var(--border-soft);
+      padding: 20px;
+      font-size: 0.9375rem;
+      line-height: 1.65;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin-bottom: 8px;
+    }
+
+    .reading-stats {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .modal-url {
+      margin-bottom: 16px;
+      font-size: 0.875rem;
+      word-break: break-all;
+    }
+
+    .modal-url a {
+      color: var(--accent);
+      font-weight: 500;
+      text-decoration: underline;
+    }
+
+    .modal-url a:hover {
+      color: var(--accent-hover);
+    }
+
+    .modal-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    /* Hộp Quiz ôn tập trong Modal */
+    .quiz-box {
+      margin-bottom: 24px;
+      padding: 20px;
+      background-color: var(--surface-white);
+      border: 1px solid var(--border-soft);
+    }
+
+    .quiz-box-title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 16px;
+    }
+
+    .quiz-item {
+      padding: 16px;
+      background-color: var(--surface-soft);
+      border: 1px solid var(--border-soft);
+      margin-bottom: 12px;
+    }
+
+    .quiz-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .quiz-question {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+    }
+
+    .quiz-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .quiz-option {
+      font-size: 0.8125rem;
+      padding: 8px 12px;
+      background-color: var(--surface-white);
+      border: 1px solid var(--border-soft);
+      color: var(--text-secondary);
+      transition: var(--transition-smooth);
+    }
+
+    .quiz-option.correct {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .btn-reveal-answer {
+      background: var(--surface-white);
+      border: 1px solid var(--border-soft);
+      color: var(--text-primary);
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn-reveal-answer:hover {
+      border-color: var(--text-primary);
+    }
+
+    /* Chat AI Modal */
+    .chat-messages {
+      height: 310px;
+      overflow-y: auto;
+      background-color: var(--surface-soft);
+      border: 1px solid var(--border-soft);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .chat-msg {
+      max-width: 86%;
+      padding: 12px 16px;
+      font-size: 0.875rem;
+      line-height: 1.6;
+      word-break: break-word;
+    }
+
+    .chat-msg.user {
+      align-self: flex-end;
+      background-color: var(--text-primary);
+      color: var(--surface-white);
+    }
+
+    .chat-msg.ai {
+      align-self: flex-start;
+      background-color: var(--surface-white);
+      color: var(--text-primary);
+      border: 1px solid var(--border-soft);
+    }
+
+    .chat-note-links {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chat-note-link {
+      text-align: left;
+      background-color: var(--surface-soft);
+      border: 1px solid var(--border-soft);
+      color: var(--text-primary);
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .chat-note-link:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .chat-input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .chat-input-row input {
+      flex: 1;
+    }
+
+    .modal-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-soft);
+    }
+
+    .btn-danger {
+      background-color: var(--danger);
+      color: #FFFFFF;
+      border-color: var(--danger);
+    }
+
+    .btn-danger:hover {
+      opacity: 0.9;
+    }
+
+    /* =========================================================
+       12. FOOTER GỢI Ý PHÍM TẮT & TOAST (CÓ NÚT HOÀN TÁC)
+       ========================================================= */
+    .shortcuts-footer {
+      margin-top: 32px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 24px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .shortcuts-footer kbd {
+      background-color: var(--surface-soft);
+      color: var(--text-primary);
+      border: 1px solid var(--border-soft);
+      padding: 2px 6px;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.7rem;
+    }
+
+    .toast-container {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      z-index: 9999;
+      pointer-events: none;
+    }
+
+    .toast {
+      min-width: 280px;
+      max-width: 400px;
+      padding: 14px 16px;
+      border: 1px solid var(--border-soft);
+      background-color: var(--text-primary);
+      color: var(--surface-white);
+      font-weight: 500;
+      font-size: 0.875rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .toast.success {
+      background-color: var(--text-primary);
+      border-left: 3px solid var(--accent);
+    }
+
+    .toast.error {
+      background-color: var(--danger);
+      border-color: var(--danger);
+      color: #FFFFFF;
+    }
+
+    .toast-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toast-icon {
+      width: 20px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .toast-action-btn {
+      background-color: var(--surface-white);
+      color: var(--text-primary);
+      border: 1px solid var(--border-soft);
+      padding: 4px 12px;
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .toast-action-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* =========================================================
+       13. CSS CHO CÁC TÍNH NĂNG MỚI (FOCUS MODE, REMINDER, MD)
+       ========================================================= */
+    .focus-mode-active {
+      position: fixed !important;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 9999;
+      padding: 32px;
+      background-color: var(--surface-white) !important;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .focus-mode-active textarea {
+      flex: 1;
+      min-height: 50vh !important;
+      font-size: 1.0625rem;
+      line-height: 1.7;
+    }
+
+    .focus-mode-active .app-header,
+    .focus-mode-active .nav-tabs,
+    .focus-mode-active .progress-bar,
+    .focus-mode-active .form-group:not(.focus-target),
+    .focus-mode-active .actions,
+    .focus-mode-active .shortcuts-footer {
+      display: none !important;
+    }
+
+    .focus-mode-active #screenForm {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .focus-mode-active form {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .focus-mode-active .form-group.focus-target {
+      margin-bottom: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Markdown Preview */
+    .md-content strong { font-weight: 600; }
+    .md-content em { font-style: italic; }
+    .md-content ul { padding-left: 20px; margin-bottom: 12px; }
+
+    /* Reminder (Nhắc nhở) - bỏ animation nhấp nháy màu mè */
+    .reminder-due {
+      border: 1px solid var(--danger) !important;
+    }
+
+    /* Override inline styles trên các nút phụ để đồng nhất hệ thống thiết kế */
+    #focusModeBtn {
+      color: var(--text-secondary) !important;
+      font-weight: 500 !important;
+    }
+    #focusModeBtn:hover {
+      color: var(--text-primary) !important;
+    }
+    #confirmModal .empty-icon {
+      background-color: var(--danger-soft) !important;
+      color: var(--danger) !important;
+      border: 1px solid var(--danger-border) !important;
+    }
+
+    /* =========================================================
+       14. TỐI ƯU HÓA GIAO DIỆN ĐIỆN THOẠI (MOBILE-FIRST)
+       ========================================================= */
+    @media (max-width: 768px) {
+      body {
+        padding: 16px 8px;
+      }
+
+      .app-container {
+        padding: 24px 16px;
+      }
+
+      .app-header {
+        padding: 48px 0 0;
+      }
+
+      .app-header h1 {
+        font-size: 1.5rem;
+      }
+
+      .app-header p {
+        font-size: 0.875rem;
+      }
+
+      .nav-tabs {
+        display: flex;
+        overflow-x: auto;
+        white-space: nowrap;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .nav-tab {
+        flex: 1 0 auto;
+        font-size: 0.8125rem;
+        padding: 12px 16px;
+      }
+
+      .nav-tabs::-webkit-scrollbar {
+        display: none;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+
+      .type-cards {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+
+      .type-card {
+        padding: 16px 8px;
+      }
+
+      .toolbar {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .actions,
+      .list-header-actions {
+        flex-direction: column;
+        width: 100%;
+        gap: 8px;
+      }
+
+      .actions .btn,
+      .list-header-actions .btn {
+        width: 100%;
+        padding: 12px 16px;
+      }
+
+      .modal-dialog {
+        padding: 24px 16px;
+        max-height: 95vh;
+      }
+
+      .chat-messages {
+        height: 250px;
+      }
+
+      .modal-footer {
+        flex-direction: column;
+      }
+
+      .modal-footer .btn {
+        width: 100%;
+      }
+
+      .notes-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .charts-grid,
+      .stats-overview-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Thông báo Toast (có thể chứa nút Hoàn tác) -->
+  <div class="toast-container">
+    <div id="toast" class="toast" role="alert" aria-live="polite"></div>
+  </div>
+
+  <!-- Input ẩn để chọn file Import JSON -->
+  <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" />
+
+  <main class="app-container">
+    <!-- Header chung + nút Dark Mode -->
+    <header class="app-header">
+      <h1>Quản Lý Ghi Chú Cá Nhân</h1>
+      <p>Lưu trữ, phân loại thông minh và tóm tắt nhanh bằng AI</p>
+      <button type="button" class="theme-toggle-btn" id="themeColorBtn" style="right: 48px;" title="Đổi màu giao diện">🎨</button>
+      <button type="button" class="theme-toggle-btn" id="themeToggleBtn" title="Chuyển chế độ Sáng/Tối" aria-label="Chuyển chế độ Sáng/Tối"></button>
+    </header>
+
+    <!-- Thanh chuyển đổi 3 màn hình -->
+    <nav class="nav-tabs" aria-label="Chuyển đổi màn hình">
+      <button type="button" class="nav-tab active" id="tabForm">
+        <span>Tạo ghi chú</span>
+      </button>
+      <button type="button" class="nav-tab" id="tabList">
+        <span>Danh sách</span>
+        <span class="nav-badge" id="navNotesCount">0</span>
+      </button>
+      <button type="button" class="nav-tab" id="tabStats">
+        <span>Thống kê</span>
+      </button>
+    </nav>
+
+    <!-- ===================================================
+         MÀN HÌNH 1: FORM TẠO / CHỈNH SỬA GHI CHÚ
+         =================================================== -->
+    <section id="screenForm">
+      <!-- Thông báo khi đang ở chế độ Sửa -->
+      <div class="edit-banner hidden" id="editBanner">
+        <span id="editBannerText">Đang chỉnh sửa ghi chú</span>
+        <button type="button" class="btn-cancel-edit" id="cancelEditBtn">Hủy chỉnh sửa</button>
+      </div>
+
+      <!-- Thanh tiến trình 3 bước -->
+      <div class="progress-bar" aria-label="Tiến trình tạo ghi chú">
+        <div class="progress-step active" id="step1">
+          <div class="step-circle">1</div>
+          <span class="step-label">Thông tin</span>
+        </div>
+        <div class="progress-step" id="step2">
+          <div class="step-circle">2</div>
+          <span class="step-label">Nội dung</span>
+        </div>
+        <div class="progress-step" id="step3">
+          <div class="step-circle">3</div>
+          <span class="step-label">Phân loại</span>
+        </div>
+      </div>
+
+      <form id="noteForm" novalidate>
+        <!-- Tiêu đề (+ nút Gợi ý tiêu đề AI) & Ngày tạo -->
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="noteTitle">Tiêu đề <span class="required">*</span></label>
+            <div class="title-input-row">
+              <input
+                type="text"
+                id="noteTitle"
+                maxlength="100"
+                placeholder="Nhập tiêu đề ghi chú (tối đa 100 ký tự)..."
+                required
+              />
+              <button type="button" class="btn-suggest-title" id="suggestTitleBtn">✨ Gợi ý tiêu đề</button>
+            </div>
+            <!-- Box hiển thị 3 tiêu đề gợi ý -->
+            <div class="title-suggestions-box hidden" id="titleSuggestionsBox">
+              <span class="title-suggestions-label">Gợi ý:</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="noteDate">Ngày tạo</label>
+            <input type="date" id="noteDate" />
+          </div>
+        </div>
+
+        <!-- Loại tài liệu (4 card icon CSS/SVG tối giản) -->
+        <div class="form-group">
+          <label>Loại tài liệu</label>
+          <div class="type-cards" id="typeCards">
+            <button type="button" class="type-card selected" data-type="PDF">
+              <div class="realistic-icon" aria-hidden="true">
+                <div class="icon-pdf-sheet">
+                  <div class="icon-pdf-lines"><span></span><span></span></div>
+                  <div class="icon-pdf-badge">PDF</div>
+                </div>
+              </div>
+              <span>PDF</span>
+            </button>
+
+            <button type="button" class="type-card" data-type="Video">
+              <div class="realistic-icon" aria-hidden="true">
+                <div class="icon-video-player">
+                  <div class="icon-play-btn"></div>
+                  <div class="icon-video-bar"></div>
+                </div>
+              </div>
+              <span>Video</span>
+            </button>
+
+            <button type="button" class="type-card" data-type="Link">
+              <div class="realistic-icon" aria-hidden="true">
+                <div class="icon-link-tile">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" stroke="#0A0A0A" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"/>
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" stroke="#0A0A0A" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"/>
+                  </svg>
+                </div>
+              </div>
+              <span>Link</span>
+            </button>
+
+            <button type="button" class="type-card" data-type="Ghi chú">
+              <div class="realistic-icon" aria-hidden="true">
+                <div class="icon-note-pad">
+                  <div class="icon-note-front">
+                    <div class="icon-note-header"></div>
+                    <div class="icon-note-lines"><span></span><span></span><span></span></div>
+                  </div>
+                </div>
+              </div>
+              <span>Ghi chú</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- URL (chỉ hiện khi chọn Link hoặc Video) -->
+        <div class="form-group hidden" id="urlGroup">
+          <label for="noteUrl">Đường dẫn URL</label>
+          <input type="url" id="noteUrl" placeholder="https://..." />
+        </div>
+
+        <!-- Nội dung -->
+        <div class="form-group" id="contentFormGroup">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <label for="noteContent">Nội dung <span class="required">*</span></label>
+            <button type="button" id="focusModeBtn" style="background:none;border:none;color:var(--text-secondary);cursor:pointer;font-size:0.8125rem;font-weight:500;">⛶ Mở rộng</button>
+          </div>
+          <textarea
+            id="noteContent"
+            maxlength="500"
+            placeholder="Nhập nội dung... (Hỗ trợ Markdown: **in đậm**, *in nghiêng*, - gạch đầu dòng)"
+            required
+          ></textarea>
+          <div class="char-counter" id="charCounter">0/500</div>
+        </div>
+
+        <!-- Ngày nhắc nhở -->
+        <div class="form-group">
+          <label for="noteReminder">Ngày nhắc nhở (Tùy chọn)</label>
+          <input type="date" id="noteReminder" />
+        </div>
+
+        <!-- Thẻ phân loại -->
+        <div class="form-group">
+          <label for="tagInput">Thẻ phân loại</label>
+          <div class="tags-wrapper" id="tagsWrapper">
+            <input
+              type="text"
+              id="tagInput"
+              class="tags-input"
+              placeholder="Nhập thẻ rồi nhấn Enter..."
+            />
+          </div>
+          <div class="helper-text">Nhấn <strong>Enter</strong> để tạo chip, nhấn <strong>×</strong> hoặc <strong>Backspace</strong> để xóa.</div>
+        </div>
+
+        <!-- 7 ô chọn màu sắc ghi chú -->
+        <div class="form-group">
+          <label>Màu sắc ghi chú</label>
+          <div class="color-picker-row" id="colorPicker">
+            <button type="button" class="color-dot selected" data-color="default" title="Mặc định"></button>
+            <button type="button" class="color-dot" data-color="red" title="Đỏ"></button>
+            <button type="button" class="color-dot" data-color="orange" title="Cam"></button>
+            <button type="button" class="color-dot" data-color="yellow" title="Vàng"></button>
+            <button type="button" class="color-dot" data-color="green" title="Xanh lá"></button>
+            <button type="button" class="color-dot" data-color="blue" title="Xanh dương"></button>
+            <button type="button" class="color-dot" data-color="purple" title="Tím"></button>
+          </div>
+        </div>
+
+        <!-- Khu xem trước realtime -->
+        <section class="preview-box hidden" id="previewBox">
+          <div class="preview-header">
+            <span>Xem trước realtime</span>
+            <span class="preview-word-count" id="previewWordCount">0 từ</span>
+          </div>
+          <div class="preview-title" id="previewTitle"></div>
+          <div class="preview-content" id="previewContent"></div>
+          <div class="preview-tags" id="previewTags"></div>
+        </section>
+
+        <!-- Khu kết quả AI -->
+        <section class="ai-box hidden" id="formAiBox">
+          <div class="ai-box-header">
+            <span class="ai-box-title">✨ Kết quả tóm tắt AI</span>
+          </div>
+          <p class="ai-summary-text" id="formAiSummary"></p>
+          <div class="ai-tags-row">
+            <div class="ai-tags-list" id="formAiTags"></div>
+            <button type="button" class="btn-apply-ai" id="applyAiTagsBtn">Áp dụng thẻ gợi ý</button>
+          </div>
+        </section>
+
+        <!-- Các nút hành động -->
+        <div class="actions">
+          <button type="button" class="btn btn-reset" id="resetBtn">Làm mới</button>
+          <button type="button" class="btn btn-ai" id="aiSummarizeBtn">✨ Tóm tắt bằng AI</button>
+          <button type="submit" class="btn btn-save" id="saveBtn">Lưu ghi chú</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ===================================================
+         MÀN HÌNH 2: DANH SÁCH GHI CHÚ
+         =================================================== -->
+    <section id="screenList" class="hidden">
+      <div class="list-header">
+        <h2>Danh sách ghi chú</h2>
+        <div class="list-header-actions">
+          <button type="button" class="btn btn-reset btn-compact" id="exportJsonBtn">Export JSON</button>
+          <button type="button" class="btn btn-reset btn-compact" id="importJsonBtn">Import JSON</button>
+          <button type="button" class="btn btn-ai btn-compact" id="openAiChatBtn">Hỏi đáp AI</button>
+          <button type="button" class="btn btn-save btn-compact" id="addNewNoteBtn">+ Thêm ghi chú mới</button>
+        </div>
+      </div>
+
+      <!-- Thanh công cụ tìm kiếm, lọc & sắp xếp -->
+      <div class="toolbar">
+        <div class="search-wrap">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="text" id="searchInput" placeholder="Tìm theo tiêu đề, nội dung..." />
+        </div>
+
+        <select id="filterType" aria-label="Lọc theo loại tài liệu">
+          <option value="ALL">Loại: Tất cả</option>
+          <option value="PDF">PDF</option>
+          <option value="Video">Video</option>
+          <option value="Link">Link</option>
+          <option value="Ghi chú">Ghi chú</option>
+        </select>
+
+        <select id="sortOrder" aria-label="Sắp xếp ghi chú">
+          <option value="newest">Sắp xếp: Mới nhất</option>
+          <option value="oldest">Sắp xếp: Cũ nhất</option>
+          <option value="az">Sắp xếp: A-Z</option>
+          <option value="type">Sắp xếp: Theo loại</option>
+        </select>
+
+        <select id="filterTag" aria-label="Lọc theo thẻ">
+          <option value="ALL">Thẻ: Tất cả</option>
+        </select>
+      </div>
+
+      <!-- Thống kê nhỏ -->
+      <div class="stats-bar" id="statsBar">Tổng: <strong>0</strong> ghi chú</div>
+
+      <!-- Lưới ghi chú -->
+      <div class="notes-grid" id="notesGrid"></div>
+
+      <!-- Trạng thái rỗng -->
+      <div class="empty-state hidden" id="emptyState">
+        <div class="empty-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+        </div>
+        <p id="emptyMessage">Chưa có ghi chú nào. Nhấn 'Thêm ghi chú' để bắt đầu!</p>
+        <button type="button" class="btn btn-save" id="emptyAddBtn">+ Thêm ghi chú mới</button>
+      </div>
+    </section>
+
+    <!-- ===================================================
+         MÀN HÌNH 3: TAB THỐNG KÊ
+         =================================================== -->
+    <section id="screenStats" class="hidden">
+      <div class="stats-overview-grid">
+        <div class="stat-kpi-card">
+          <div class="stat-kpi-label">Tổng số ghi chú</div>
+          <div class="stat-kpi-value accent" id="statTotalNotes">0</div>
+        </div>
+        <div class="stat-kpi-card">
+          <div class="stat-kpi-label">Tổng số từ đã viết</div>
+          <div class="stat-kpi-value" id="statTotalWords">0</div>
+        </div>
+        <div class="stat-kpi-card">
+          <div class="stat-kpi-label">Ngày tạo gần nhất</div>
+          <div class="stat-kpi-value" id="statLatestDate" style="font-size: 1.25rem;">—</div>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <!-- Biểu đồ tròn CSS thuần -->
+        <div class="chart-card">
+          <div class="chart-title">Tỉ lệ các loại ghi chú</div>
+          <div class="pie-layout">
+            <div class="pie-chart" id="pieChart">
+              <div class="pie-chart-hole">
+                <strong id="pieTotalLabel">0</strong>
+                <span>Ghi chú</span>
+              </div>
+            </div>
+            <div class="pie-legend" id="pieLegend"></div>
+          </div>
+        </div>
+
+        <!-- Biểu đồ cột 7 ngày gần nhất -->
+        <div class="chart-card">
+          <div class="chart-title">Số ghi chú theo 7 ngày gần nhất</div>
+          <div class="bar-chart" id="barChart7Days"></div>
+        </div>
+
+        <!-- Top 5 thẻ -->
+        <div class="chart-card full-span">
+          <div class="chart-title">Top 5 thẻ được dùng nhiều nhất</div>
+          <div class="top-tags-list" id="topTagsList"></div>
+        </div>
+      </div>
+
+      <!-- Vùng xóa toàn bộ dữ liệu (xác nhận 2 lần) -->
+      <div class="danger-zone">
+        <div>
+          <h4>Vùng nguy hiểm</h4>
+          <p>Xóa vĩnh viễn toàn bộ ghi chú đã lưu trong trình duyệt.</p>
+        </div>
+        <button type="button" class="btn btn-danger" id="clearAllDataBtn">Xóa toàn bộ dữ liệu</button>
+      </div>
+    </section>
+
+    <!-- Khu xuất JSON sau khi lưu -->
+    <section class="json-output-box hidden" id="jsonOutputBox">
+      <div class="json-output-header">
+        <span>JSON của ghi chú vừa lưu</span>
+        <div class="json-actions">
+          <button type="button" class="btn-mini-dark" id="copyJsonBtn">Copy JSON</button>
+          <button type="button" class="btn-mini-dark" id="closeJsonBtn">Đóng</button>
+        </div>
+      </div>
+      <pre id="jsonOutput"></pre>
+    </section>
+
+    <!-- Gợi ý phím tắt ở footer -->
+    <footer class="shortcuts-footer">
+      <span><kbd>Ctrl</kbd> + <kbd>N</kbd> Tạo mới</span>
+      <span><kbd>Ctrl</kbd> + <kbd>S</kbd> Lưu ghi chú</span>
+      <span><kbd>Ctrl</kbd> + <kbd>F</kbd> Tìm kiếm</span>
+      <span><kbd>Esc</kbd> Đóng modal</span>
+    </footer>
+  </main>
+
+  <!-- ===================================================
+       MODAL XEM CHI TIẾT GHI CHÚ (+ TẠO CÂU HỎI ÔN TẬP)
+       =================================================== -->
+  <div class="modal-overlay hidden" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="modal-dialog" id="detailModalDialog" data-note-color="default">
+      <div class="modal-header">
+        <div>
+          <span class="type-badge" id="detailModalBadge">PDF</span>
+          <h3 class="modal-title" id="detailModalTitle" style="margin-top: 8px;"></h3>
+        </div>
+        <button type="button" class="modal-close" id="closeDetailModalBtn" aria-label="Đóng">×</button>
+      </div>
+
+      <div class="modal-meta" id="detailModalMeta"></div>
+      <div class="modal-content-body" id="detailModalContent"></div>
+      <div class="reading-stats" id="detailReadingStats">0 từ • ~1 phút đọc</div>
+
+      <div class="modal-url hidden" id="detailModalUrlWrap">
+        URL: <a id="detailModalUrl" href="#" target="_blank" rel="noopener noreferrer"></a>
+      </div>
+      <div class="modal-tags" id="detailModalTags"></div>
+
+      <!-- Kết quả AI trong Modal -->
+      <div class="ai-box hidden" id="modalAiBox" style="margin-bottom: 16px;">
+        <div class="ai-box-header">
+          <span class="ai-box-title">Tóm tắt AI</span>
+        </div>
+        <p class="ai-summary-text" id="modalAiSummary"></p>
+        <div class="ai-tags-list hidden" id="modalAiTags"></div>
+      </div>
+
+      <!-- Hộp 5 câu hỏi trắc nghiệm ôn tập -->
+      <div class="quiz-box hidden" id="modalQuizBox">
+        <div class="quiz-box-title">Câu hỏi ôn tập từ ghi chú</div>
+        <div id="modalQuizList"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-reset" id="modalShareBtn">Chia sẻ</button>
+        <button type="button" class="btn btn-ai" id="modalAiBtn">Tóm tắt lại bằng AI</button>
+        <button type="button" class="btn btn-ai" id="modalQuizBtn">Tạo câu hỏi ôn tập</button>
+        <button type="button" class="btn btn-reset" id="modalEditBtn">Sửa</button>
+        <button type="button" class="btn btn-danger" id="modalDeleteBtn">Xóa</button>
+        <button type="button" class="btn btn-save" id="modalCloseBtn">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================
+       MODAL CHAT HỎI ĐÁP AI VỀ GHI CHÚ
+       =================================================== -->
+  <div class="modal-overlay hidden" id="aiChatModal" role="dialog" aria-modal="true" aria-labelledby="aiChatTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title" id="aiChatTitle">Hỏi đáp AI về ghi chú</h3>
+        <button type="button" class="modal-close" id="closeAiChatBtn" aria-label="Đóng">×</button>
+      </div>
+
+      <div class="chat-messages" id="aiChatMessages"></div>
+
+      <form id="aiChatForm" class="chat-input-row">
+        <input type="text" id="aiChatInput" placeholder="VD: Ghi chú nào nói về AI?" autocomplete="off" />
+        <button type="submit" class="btn btn-save" id="sendAiChatBtn">Gửi</button>
+      </form>
+
+      <div class="modal-footer" style="justify-content: space-between;">
+        <button type="button" class="btn btn-reset btn-compact" id="clearChatBtn">Xóa lịch sử chat</button>
+        <button type="button" class="btn btn-reset btn-compact" id="closeAiChatFooterBtn">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================
+       MODAL CHỌN GHI ĐÈ HAY GỘP KHI IMPORT JSON
+       =================================================== -->
+  <div class="modal-overlay hidden" id="importConfirmModal" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+    <div class="modal-dialog small">
+      <h3 class="modal-title" id="importModalTitle" style="margin-bottom: 12px;">Nhập dữ liệu JSON</h3>
+      <p id="importModalMessage" style="font-size: 0.9375rem; color: var(--text-secondary); margin-bottom: 24px; line-height: 1.6;"></p>
+      <div class="modal-footer" style="justify-content: center; border-top: none; padding-top: 0;">
+        <button type="button" class="btn btn-reset" id="importCancelBtn">Hủy</button>
+        <button type="button" class="btn btn-ai" id="importMergeBtn">Gộp dữ liệu</button>
+        <button type="button" class="btn btn-save" id="importOverwriteBtn">Ghi đè</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================
+       MODAL XÁC NHẬN CHUNG (XÓA / XÓA TOÀN BỘ 2 LẦN)
+       =================================================== -->
+  <div class="modal-overlay hidden" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-dialog small">
+      <div class="empty-icon" style="width: 48px; height: 48px; background: var(--danger-soft); color: var(--danger);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter">
+          <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+          <path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+        </svg>
+      </div>
+      <h3 class="modal-title" id="confirmTitle" style="margin-bottom: 8px;">Xác nhận xóa ghi chú</h3>
+      <p id="confirmMessage" style="font-size: 0.9375rem; color: var(--text-secondary); margin-bottom: 24px; line-height: 1.6;"></p>
+      <div class="modal-footer" style="justify-content: center; border-top: none; padding-top: 0;">
+        <button type="button" class="btn btn-reset" id="confirmCancelBtn">Hủy</button>
+        <button type="button" class="btn btn-danger" id="confirmOkBtn">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================
+       CẤU HÌNH API KEY GEMINI (ĐỂ TRỐNG SẼ DÙNG THUẬT TOÁN GIẢ LẬP)
+       ========================================================= */
+    const API_KEY = "";
+
+    /* =========================================================
+       KHAI BÁO HẰNG SỐ & TRẠNG THÁI ỨNG DỤNG
+       ========================================================= */
+    const STORAGE_KEY = "notes";
+    const THEME_KEY = "theme";
+    const STOP_WORDS = new Set([
+      "và", "của", "là", "có", "được", "cho", "với", "này", "đó", "các", "những",
+      "một", "trong", "trên", "dưới", "đến", "từ", "về", "để", "khi", "nếu", "thì",
+      "mà", "hay", "hoặc", "nhưng", "vì", "nên", "đã", "đang", "sẽ", "không", "rất",
+      "quá", "cũng", "như", "thế", "nào", "ai", "gì", "tại", "bởi", "theo", "vào",
+      "ra", "lên", "xuống", "lại", "đi", "làm", "người", "việc", "cái", "sự", "bằng",
+      "hơn", "nhất", "đều", "chỉ", "vẫn", "còn", "bị", "do", "qua", "sau", "trước",
+      "giữa", "ngoài", "cùng", "nhau", "tôi", "bạn", "mình", "chúng", "ta", "họ",
+      "nó", "đây", "kia", "đấy", "ấy", "vậy", "mọi", "mỗi", "từng", "cả", "tất",
+      "hết", "luôn", "ngay", "rồi", "nữa", "thôi", "the", "and", "for", "with", "that"
+    ]);
+    const VALID_COLORS = ["default", "red", "orange", "yellow", "green", "blue", "purple"];
+
+    let notes = [];
+    let selectedType = "PDF";
+    let selectedColor = "default";
+    let tags = [];
+    let editingNoteId = null;
+    let currentAiSummary = "";
+    let currentSuggestedTags = [];
+    let activeDetailNoteId = null;
+
+    // Trạng thái Undo Xóa & Modal xác nhận
+    let lastDeletedNote = null;
+    let undoTimer = null;
+    let confirmCallback = null;
+    let pendingImportedNotes = null;
+    let currentScreen = "form";
+
+    let toastTimer = null;
+
+    // SVG icon sắc nét
+    const CHECK_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter"><polyline points="20 6 9 17 4 12"/></svg>`;
+    const ALERT_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`;
+    const SUN_SVG = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
+    const MOON_SVG = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+
+    /* =========================================================
+       TRUY XUẤT PHẦN TỬ DOM
+       ========================================================= */
+    const themeToggleBtn = document.getElementById("themeToggleBtn");
+    const themeColorBtn = document.getElementById("themeColorBtn");
+    const focusModeBtn = document.getElementById("focusModeBtn");
+    const noteReminderInput = document.getElementById("noteReminder");
+    const modalShareBtn = document.getElementById("modalShareBtn");
+    
+    const tabForm = document.getElementById("tabForm");
+    const tabList = document.getElementById("tabList");
+    const tabStats = document.getElementById("tabStats");
+    const navNotesCount = document.getElementById("navNotesCount");
+    const screenForm = document.getElementById("screenForm");
+    const screenList = document.getElementById("screenList");
+    const screenStats = document.getElementById("screenStats");
+
+    // Màn hình 1
+    const editBanner = document.getElementById("editBanner");
+    const editBannerText = document.getElementById("editBannerText");
+    const cancelEditBtn = document.getElementById("cancelEditBtn");
+    const noteForm = document.getElementById("noteForm");
+    const titleInput = document.getElementById("noteTitle");
+    const suggestTitleBtn = document.getElementById("suggestTitleBtn");
+    const titleSuggestionsBox = document.getElementById("titleSuggestionsBox");
+    const dateInput = document.getElementById("noteDate");
+    const typeCards = document.querySelectorAll(".type-card");
+    const urlGroup = document.getElementById("urlGroup");
+    const urlInput = document.getElementById("noteUrl");
+    const contentInput = document.getElementById("noteContent");
+    const charCounter = document.getElementById("charCounter");
+    const tagsWrapper = document.getElementById("tagsWrapper");
+    const tagInput = document.getElementById("tagInput");
+    const colorDots = document.querySelectorAll(".color-dot");
+
+    const step1 = document.getElementById("step1");
+    const step2 = document.getElementById("step2");
+    const step3 = document.getElementById("step3");
+
+    const previewBox = document.getElementById("previewBox");
+    const previewWordCount = document.getElementById("previewWordCount");
+    const previewTitle = document.getElementById("previewTitle");
+    const previewContent = document.getElementById("previewContent");
+    const previewTags = document.getElementById("previewTags");
+
+    const formAiBox = document.getElementById("formAiBox");
+    const formAiSummary = document.getElementById("formAiSummary");
+    const formAiTags = document.getElementById("formAiTags");
+    const applyAiTagsBtn = document.getElementById("applyAiTagsBtn");
+
+    const resetBtn = document.getElementById("resetBtn");
+    const aiSummarizeBtn = document.getElementById("aiSummarizeBtn");
+    const saveBtn = document.getElementById("saveBtn");
+
+    const jsonOutputBox = document.getElementById("jsonOutputBox");
+    const jsonOutput = document.getElementById("jsonOutput");
+    const copyJsonBtn = document.getElementById("copyJsonBtn");
+    const closeJsonBtn = document.getElementById("closeJsonBtn");
+
+    // Màn hình 2
+    const exportJsonBtn = document.getElementById("exportJsonBtn");
+    const importJsonBtn = document.getElementById("importJsonBtn");
+    const importFileInput = document.getElementById("importFileInput");
+    const openAiChatBtn = document.getElementById("openAiChatBtn");
+    const addNewNoteBtn = document.getElementById("addNewNoteBtn");
+    const searchInput = document.getElementById("searchInput");
+    const filterType = document.getElementById("filterType");
+    const sortOrder = document.getElementById("sortOrder");
+    const filterTag = document.getElementById("filterTag");
+    const statsBar = document.getElementById("statsBar");
+    const notesGrid = document.getElementById("notesGrid");
+    const emptyState = document.getElementById("emptyState");
+    const emptyMessage = document.getElementById("emptyMessage");
+    const emptyAddBtn = document.getElementById("emptyAddBtn");
+
+    // Màn hình 3: Thống kê
+    const statTotalNotes = document.getElementById("statTotalNotes");
+    const statTotalWords = document.getElementById("statTotalWords");
+    const statLatestDate = document.getElementById("statLatestDate");
+    const pieChart = document.getElementById("pieChart");
+    const pieTotalLabel = document.getElementById("pieTotalLabel");
+    const pieLegend = document.getElementById("pieLegend");
+    const barChart7Days = document.getElementById("barChart7Days");
+    const topTagsList = document.getElementById("topTagsList");
+    const clearAllDataBtn = document.getElementById("clearAllDataBtn");
+
+    // Modals & Toast
+    const detailModal = document.getElementById("detailModal");
+    const detailModalDialog = document.getElementById("detailModalDialog");
+    const detailModalBadge = document.getElementById("detailModalBadge");
+    const detailModalTitle = document.getElementById("detailModalTitle");
+    const detailModalMeta = document.getElementById("detailModalMeta");
+    const detailModalContent = document.getElementById("detailModalContent");
+    const detailReadingStats = document.getElementById("detailReadingStats");
+    const detailModalUrlWrap = document.getElementById("detailModalUrlWrap");
+    const detailModalUrl = document.getElementById("detailModalUrl");
+    const detailModalTags = document.getElementById("detailModalTags");
+    const modalAiBox = document.getElementById("modalAiBox");
+    const modalAiSummary = document.getElementById("modalAiSummary");
+    const modalAiTags = document.getElementById("modalAiTags");
+    const modalQuizBox = document.getElementById("modalQuizBox");
+    const modalQuizList = document.getElementById("modalQuizList");
+    const modalAiBtn = document.getElementById("modalAiBtn");
+    const modalQuizBtn = document.getElementById("modalQuizBtn");
+    const modalEditBtn = document.getElementById("modalEditBtn");
+    const modalDeleteBtn = document.getElementById("modalDeleteBtn");
+    const modalCloseBtn = document.getElementById("modalCloseBtn");
+    const closeDetailModalBtn = document.getElementById("closeDetailModalBtn");
+
+    const aiChatModal = document.getElementById("aiChatModal");
+    const aiChatMessages = document.getElementById("aiChatMessages");
+    const aiChatForm = document.getElementById("aiChatForm");
+    const aiChatInput = document.getElementById("aiChatInput");
+    const sendAiChatBtn = document.getElementById("sendAiChatBtn");
+    const clearChatBtn = document.getElementById("clearChatBtn");
+    const closeAiChatBtn = document.getElementById("closeAiChatBtn");
+    const closeAiChatFooterBtn = document.getElementById("closeAiChatFooterBtn");
+
+    const importConfirmModal = document.getElementById("importConfirmModal");
+    const importModalMessage = document.getElementById("importModalMessage");
+    const importCancelBtn = document.getElementById("importCancelBtn");
+    const importMergeBtn = document.getElementById("importMergeBtn");
+    const importOverwriteBtn = document.getElementById("importOverwriteBtn");
+
+    const confirmModal = document.getElementById("confirmModal");
+    const confirmTitle = document.getElementById("confirmTitle");
+    const confirmMessage = document.getElementById("confirmMessage");
+    const confirmCancelBtn = document.getElementById("confirmCancelBtn");
+    const confirmOkBtn = document.getElementById("confirmOkBtn");
+    const toastEl = document.getElementById("toast");
+
+    /* =========================================================
+       HÀM TIỆN ÍCH AN TOÀN, ĐẾM TỪ & DỮ LIỆU LOCALSTORAGE
+       ========================================================= */
+    function escapeHTML(str) {
+      if (typeof str !== "string") return "";
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function sanitizeURL(url) {
+      if (!url) return "";
+      const trimmed = url.trim();
+      try {
+        const parsed = new URL(
+          trimmed.startsWith("http://") || trimmed.startsWith("https://")
+            ? trimmed
+            : `https://${trimmed}`
+        );
+        if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+          return parsed.href;
+        }
+      } catch (e) {
+        return "";
+      }
+      return "";
+    }
+
+    function countWords(text) {
+      if (!text || typeof text !== "string") return 0;
+      const trimmed = text.trim();
+      return trimmed ? trimmed.split(/\s+/).length : 0;
+    }
+
+    function getTodayDateString() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function getBadgeClass(type) {
+      switch (type) {
+        case "PDF": return "badge-pdf";
+        case "Video": return "badge-video";
+        case "Link": return "badge-link";
+        default: return "badge-note";
+      }
+    }
+
+    // Tương thích ngược với các note cũ thiếu isPinned, color, aiSummary
+    function normalizeNote(note) {
+      return {
+        id: typeof note.id === "number" ? note.id : Date.now() + Math.floor(Math.random() * 1000),
+        title: String(note.title || ""),
+        type: ["PDF", "Video", "Link", "Ghi chú"].includes(note.type) ? note.type : "Ghi chú",
+        content: String(note.content || ""),
+        url: typeof note.url === "string" ? note.url : "",
+        tags: Array.isArray(note.tags) ? note.tags.map((t) => String(t)) : [],
+        date: typeof note.date === "string" && note.date ? note.date : getTodayDateString(),
+        createdAt: typeof note.createdAt === "string" && note.createdAt ? note.createdAt : new Date().toISOString(),
+        aiSummary: typeof note.aiSummary === "string" ? note.aiSummary : "",
+        isPinned: Boolean(note.isPinned),
+        color: VALID_COLORS.includes(note.color) ? note.color : "default"
+      };
+    }
+
+    function loadNotesFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        notes = Array.isArray(parsed) ? parsed.map(normalizeNote) : [];
+      } catch (err) {
+        console.error("Lỗi đọc localStorage:", err);
+        notes = [];
+      }
+    }
+
+    function persistNotesToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+      } catch (err) {
+        console.error("Lỗi lưu localStorage:", err);
+        showToast("Không thể lưu dữ liệu vào trình duyệt!", "error");
+      }
+    }
+
+    /* =========================================================
+       CHẾ ĐỘ SÁNG / TỐI (DARK MODE TOGGLE)
+       ========================================================= */
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      themeToggleBtn.innerHTML = theme === "dark" ? SUN_SVG : MOON_SVG;
+      themeToggleBtn.title = theme === "dark" ? "Chuyển sang chế độ Sáng" : "Chuyển sang chế độ Tối";
+    }
+
+    function initTheme() {
+      try {
+        const savedTheme = localStorage.getItem(THEME_KEY);
+        if (savedTheme === "dark" || savedTheme === "light") {
+          applyTheme(savedTheme);
+          return;
+        }
+      } catch (e) {}
+
+      const prefersDark =
+        window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      applyTheme(prefersDark ? "dark" : "light");
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute("data-theme") || "light";
+      const next = current === "dark" ? "light" : "dark";
+      applyTheme(next);
+      try {
+        localStorage.setItem(THEME_KEY, next);
+      } catch (e) {}
+    }
+
+    /* =========================================================
+       CHUYỂN ĐỔI 3 MÀN HÌNH (FORM / DANH SÁCH / THỐNG KÊ)
+       ========================================================= */
+    function switchScreen(target) {
+      currentScreen = target;
+      screenForm.classList.toggle("hidden", target !== "form");
+      screenList.classList.toggle("hidden", target !== "list");
+      screenStats.classList.toggle("hidden", target !== "stats");
+
+      tabForm.classList.toggle("active", target === "form");
+      tabList.classList.toggle("active", target === "list");
+      tabStats.classList.toggle("active", target === "stats");
+
+      if (target === "list") renderNotes();
+      if (target === "stats") renderStats();
+    }
+
+    /* =========================================================
+       THÔNG BÁO TOAST (HỖ TRỢ NÚT HOÀN TÁC 5 GIÂY)
+       ========================================================= */
+    function showToast(message, type = "success", options = {}) {
+      if (toastTimer) {
+        clearTimeout(toastTimer);
+      }
+
+      const duration = options.duration || 2500;
+      toastEl.className = `toast ${type}`;
+      toastEl.innerHTML = "";
+
+      const leftDiv = document.createElement("div");
+      leftDiv.className = "toast-left";
+
+      const iconWrap = document.createElement("span");
+      iconWrap.className = "toast-icon";
+      iconWrap.innerHTML = type === "success" ? CHECK_SVG : ALERT_SVG;
+
+      const msgSpan = document.createElement("span");
+      msgSpan.textContent = message;
+
+      leftDiv.appendChild(iconWrap);
+      leftDiv.appendChild(msgSpan);
+      toastEl.appendChild(leftDiv);
+
+      if (options.actionLabel && typeof options.onAction === "function") {
+        const actionBtn = document.createElement("button");
+        actionBtn.type = "button";
+        actionBtn.className = "toast-action-btn";
+        actionBtn.textContent = options.actionLabel;
+        actionBtn.addEventListener("click", () => {
+          options.onAction();
+        });
+        toastEl.appendChild(actionBtn);
+      }
+
+      requestAnimationFrame(() => {
+        toastEl.classList.add("show");
+      });
+
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove("show");
+      }, duration);
+    }
+
+    /* =========================================================
+       THANH TIẾN TRÌNH 3 BƯỚC & PREVIEW REALTIME
+       ========================================================= */
+    function updateProgressBar() {
+      const hasTitle = titleInput.value.trim().length > 0;
+      const hasContent = contentInput.value.trim().length > 0;
+      const hasTags = tags.length > 0;
+
+      const states = [hasTitle, hasContent, hasTags];
+      const stepEls = [step1, step2, step3];
+      const firstIncompleteIndex = states.findIndex((done) => !done);
+
+      stepEls.forEach((el, index) => {
+        const circle = el.querySelector(".step-circle");
+        el.classList.remove("completed", "active");
+
+        if (states[index]) {
+          el.classList.add("completed");
+          circle.innerHTML = CHECK_SVG;
+        } else if (index === firstIncompleteIndex) {
+          el.classList.add("active");
+          circle.textContent = index + 1;
+        } else {
+          circle.textContent = index + 1;
+        }
+      });
+    }
+
+    function updatePreview() {
+      const titleVal = titleInput.value.trim();
+      const contentVal = contentInput.value.trim();
+
+      if (!titleVal && !contentVal) {
+        previewBox.classList.add("hidden");
+        return;
+      }
+
+      previewBox.classList.remove("hidden");
+      previewWordCount.textContent = `${countWords(contentInput.value)} từ`;
+
+      if (titleVal) {
+        previewTitle.textContent = titleVal;
+        previewTitle.classList.remove("preview-placeholder");
+      } else {
+        previewTitle.textContent = "(Chưa có tiêu đề)";
+        previewTitle.classList.add("preview-placeholder");
+      }
+
+      if (contentVal) {
+        previewContent.textContent =
+          contentVal.length > 140 ? contentVal.slice(0, 140) + "..." : contentVal;
+        previewContent.classList.remove("preview-placeholder");
+      } else {
+        previewContent.textContent = "(Chưa có nội dung)";
+        previewContent.classList.add("preview-placeholder");
+      }
+
+      previewTags.innerHTML = "";
+      tags.forEach((tag) => {
+        const chip = document.createElement("span");
+        chip.className = "tag-chip";
+        chip.textContent = `#${tag}`;
+        previewTags.appendChild(chip);
+      });
+    }
+
+    function renderTags() {
+      const oldChips = tagsWrapper.querySelectorAll(".tag-chip");
+      oldChips.forEach((chip) => chip.remove());
+
+      tags.forEach((tag, index) => {
+        const chip = document.createElement("span");
+        chip.className = "tag-chip";
+
+        const textSpan = document.createElement("span");
+        textSpan.textContent = tag;
+
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.textContent = "×";
+        removeBtn.setAttribute("aria-label", `Xóa thẻ ${tag}`);
+        removeBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          tags.splice(index, 1);
+          renderTags();
+          updateProgressBar();
+          updatePreview();
+        });
+
+        chip.appendChild(textSpan);
+        chip.appendChild(removeBtn);
+        tagsWrapper.insertBefore(chip, tagInput);
+      });
+    }
+
+    /* =========================================================
+       NHÓM 1 - TÍNH NĂNG AI NÂNG CAO (GEMINI + GIẢ LẬP)
+       ========================================================= */
+    // Hàm gọi Gemini chung có fallback an toàn
+    async function callGeminiAPI(prompt) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${encodeURIComponent(API_KEY.trim())}`;
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }]
+        })
+      });
+
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    }
+
+    function simulateAISummary(text) {
+      const sentences = text.split(/(?<=[.!?])\s+|\n+/).map(s => s.trim()).filter(Boolean);
+      let summary = "";
+      if (sentences.length >= 2) {
+        summary = `${sentences[0].replace(/[.!?]+$/, "")}. ${sentences[1].replace(/[.!?]+$/, "")}.`;
+      } else if (sentences.length === 1) {
+        summary = `${sentences[0].replace(/[.!?]+$/, "")}.`;
+      }
+
+      const normalized = text.toLowerCase().replace(/[.,!?;:"'()\[\]{}<>\/\\@#$%^&*_+=~`|—–-]+/g, " ");
+      const words = normalized.split(/\s+/).filter(Boolean);
+      const freq = {};
+      words.forEach((word) => {
+        if (word.length >= 2 && !STOP_WORDS.has(word) && !/^\d+$/.test(word)) {
+          freq[word] = (freq[word] || 0) + 1;
+        }
+      });
+      const topWords = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([w]) => w.charAt(0).toUpperCase() + w.slice(1));
+
+      return { summary, tags: topWords.length > 0 ? topWords : ["Ghi chú", "Tổng hợp", "Cá nhân"] };
+    }
+
+    async function summarizeWithAI(text) {
+      const cleanText = (text || "").trim();
+      if (API_KEY && API_KEY.trim() !== "") {
+        try {
+          const prompt = `Tóm tắt ghi chú sau trong 2 câu ngắn gọn và gợi ý 3 thẻ phân loại. Trả về JSON thuần: {"summary":"...", "tags":["...","..."]}.\n\nGhi chú: ${cleanText}`;
+          const rawText = await callGeminiAPI(prompt);
+          const jsonStr = rawText.replace(/```json|```/gi, "").trim();
+          const parsed = JSON.parse(jsonStr);
+          return {
+            summary: typeof parsed.summary === "string" ? parsed.summary : simulateAISummary(cleanText).summary,
+            tags: Array.isArray(parsed.tags) ? parsed.tags.slice(0, 3).map(String) : simulateAISummary(cleanText).tags
+          };
+        } catch (err) {
+          console.warn("Lỗi API Gemini, chuyển sang giả lập:", err);
+          return simulateAISummary(cleanText);
+        }
+      }
+      await new Promise(r => setTimeout(r, 400));
+      return simulateAISummary(cleanText);
+    }
+
+    /* =========================================================
+       LƯU / CẬP NHẬT / XÓA GHI CHÚ
+       ========================================================= */
+    function saveNote() {
+      const title = titleInput.value.trim();
+      const content = contentInput.value.trim();
+      if (!title) { showToast("Vui lòng nhập tiêu đề!", "error"); titleInput.focus(); return; }
+      if (!content) { showToast("Vui lòng nhập nội dung!", "error"); contentInput.focus(); return; }
+
+      const urlValue = (selectedType === "Link" || selectedType === "Video") ? urlInput.value.trim() : "";
+      const reminderValue = noteReminderInput.value;
+      let savedObject;
+
+      if (editingNoteId !== null) {
+        const idx = notes.findIndex(n => n.id === editingNoteId);
+        if (idx !== -1) {
+          notes[idx] = { ...notes[idx], title, type: selectedType, content, url: urlValue, tags: [...tags], date: dateInput.value || getTodayDateString(), reminder: reminderValue, aiSummary: currentAiSummary || notes[idx].aiSummary || "", color: selectedColor };
+          savedObject = notes[idx];
+        }
+      }
+      if (!savedObject) {
+        savedObject = { id: Date.now(), title, type: selectedType, content, url: urlValue, tags: [...tags], date: dateInput.value || getTodayDateString(), reminder: reminderValue, createdAt: new Date().toISOString(), aiSummary: currentAiSummary || "", isPinned: false, color: selectedColor };
+        notes.unshift(savedObject);
+      }
+      persistNotesToStorage();
+      
+      jsonOutput.textContent = JSON.stringify(savedObject, null, 2);
+      jsonOutputBox.classList.remove("hidden");
+      
+      const wasEditing = editingNoteId !== null;
+      resetFormState(false);
+      showToast(wasEditing ? "Đã cập nhật ghi chú!" : "Đã lưu ghi chú!", "success");
+      switchScreen("list");
+    }
+
+    function resetFormState(hideJson = true) {
+      noteForm.reset(); 
+      dateInput.value = getTodayDateString();
+      noteReminderInput.value = ""; 
+      editingNoteId = null;
+      editBanner.classList.add("hidden"); 
+      saveBtn.textContent = "Lưu ghi chú"; 
+      tabForm.querySelector("span").textContent = "Tạo ghi chú";
+      
+      selectedType = "PDF"; 
+      typeCards.forEach(c => c.classList.toggle("selected", c.dataset.type === "PDF"));
+      urlGroup.classList.add("hidden"); 
+      urlInput.value = "";
+      
+      selectedColor = "default"; 
+      colorDots.forEach(d => d.classList.toggle("selected", d.dataset.color === "default"));
+      
+      tags = []; renderTags(); 
+      currentAiSummary = ""; currentSuggestedTags = [];
+      formAiBox.classList.add("hidden"); 
+      titleSuggestionsBox.classList.add("hidden");
+      modalQuizBox.classList.add("hidden");
+      
+      if (hideJson) jsonOutputBox.classList.add("hidden");
+      updateCharCounter(); updateProgressBar(); updatePreview();
+    }
+
+    function updateCharCounter() {
+      const len = contentInput.value.length;
+      charCounter.textContent = `${len}/500`;
+      charCounter.classList.toggle("near-limit", len >= 450);
+    }
+
+    function editNote(id) {
+      const note = notes.find(n => n.id === id);
+      if (!note) return;
+
+      editingNoteId = note.id;
+      titleInput.value = note.title;
+      dateInput.value = note.date;
+      selectedType = note.type;
+      typeCards.forEach(c => c.classList.toggle("selected", c.dataset.type === selectedType));
+      
+      if (selectedType === "Link" || selectedType === "Video") {
+        urlGroup.classList.remove("hidden");
+        urlInput.value = note.url || "";
+      } else {
+        urlGroup.classList.add("hidden");
+        urlInput.value = "";
+      }
+      
+      contentInput.value = note.content;
+      selectedColor = note.color || "default";
+      colorDots.forEach(d => d.classList.toggle("selected", d.dataset.color === selectedColor));
+      
+      tags = [...note.tags];
+      renderTags();
+      
+      currentAiSummary = note.aiSummary || "";
+      if (currentAiSummary) {
+        formAiSummary.textContent = currentAiSummary;
+        formAiBox.classList.remove("hidden");
+      } else {
+        formAiBox.classList.add("hidden");
+      }
+
+      editBanner.classList.remove("hidden");
+      editBannerText.textContent = `Đang chỉnh sửa: ${note.title}`;
+      saveBtn.textContent = "Cập nhật ghi chú";
+      tabForm.querySelector("span").textContent = "Chỉnh sửa";
+
+      updateCharCounter(); updateProgressBar(); updatePreview();
+      switchScreen("form");
+      titleInput.focus();
+    }
+
+    function requestDeleteNote(id) {
+      const note = notes.find(n => n.id === id);
+      if (!note) return;
+      showConfirmModal("Xác nhận xóa", `Bạn có chắc muốn xóa ghi chú "${note.title}"?`, () => {
+        lastDeletedNote = note;
+        notes = notes.filter(n => n.id !== id);
+        persistNotesToStorage();
+        if (editingNoteId === id) resetFormState();
+        if (activeDetailNoteId === id) closeDetailModal();
+        renderNotes();
+        
+        showToast("Đã xóa ghi chú!", "success", {
+          duration: 5000,
+          actionLabel: "Hoàn tác",
+          onAction: () => {
+            notes.push(lastDeletedNote);
+            persistNotesToStorage();
+            renderNotes();
+            showToast("Đã khôi phục ghi chú!", "success");
+          }
+        });
+      });
+    }
+
+    function togglePin(id) {
+      const note = notes.find(n => n.id === id);
+      if (note) {
+        note.isPinned = !note.isPinned;
+        persistNotesToStorage();
+        renderNotes();
+        showToast(note.isPinned ? "Đã ghim ghi chú!" : "Đã bỏ ghim!", "success");
+      }
+    }
+
+    /* =========================================================
+       HIỂN THỊ DANH SÁCH & LỌC
+       ========================================================= */
+    function updateFilterTagOptions() {
+      const currentSelected = filterTag.value;
+      const allTagsSet = new Set();
+      notes.forEach(n => n.tags.forEach(t => allTagsSet.add(t)));
+      filterTag.innerHTML = `<option value="ALL">Thẻ: Tất cả</option>`;
+      Array.from(allTagsSet).sort((a, b) => a.localeCompare(b, "vi")).forEach(tag => {
+        const opt = document.createElement("option");
+        opt.value = tag; opt.textContent = `#${tag}`;
+        filterTag.appendChild(opt);
+      });
+      filterTag.value = allTagsSet.has(currentSelected) ? currentSelected : "ALL";
+    }
+
+    function updateStatsBar() {
+      const counts = { PDF: 0, Video: 0, Link: 0, "Ghi chú": 0 };
+      notes.forEach(n => { if (counts.hasOwnProperty(n.type)) counts[n.type]++; });
+      navNotesCount.textContent = notes.length;
+      statsBar.innerHTML = `Tổng: <strong>${notes.length}</strong> | PDF: <strong>${counts.PDF}</strong> | Video: <strong>${counts.Video}</strong> | Link: <strong>${counts.Link}</strong> | Ghi chú: <strong>${counts["Ghi chú"]}</strong>`;
+    }
+
+    function renderNotes() {
+      updateStatsBar();
+      updateFilterTagOptions();
+
+      const keyword = searchInput.value.trim().toLowerCase();
+      const fType = filterType.value;
+      const fTag = filterTag.value;
+      const sort = sortOrder.value;
+
+      let filtered = notes.filter(n => {
+        const matchKw = !keyword || n.title.toLowerCase().includes(keyword) || n.content.toLowerCase().includes(keyword);
+        const matchType = fType === "ALL" || n.type === fType;
+        const matchTag = fTag === "ALL" || n.tags.includes(fTag);
+        return matchKw && matchType && matchTag;
+      });
+
+      filtered.sort((a, b) => {
+        if (a.isPinned && !b.isPinned) return -1;
+        if (!a.isPinned && b.isPinned) return 1;
+        if (sort === "newest") return b.id - a.id;
+        if (sort === "oldest") return a.id - b.id;
+        if (sort === "az") return a.title.localeCompare(b.title, "vi");
+        if (sort === "type") return a.type.localeCompare(b.type);
+        return 0;
+      });
+
+      notesGrid.innerHTML = "";
+      if (filtered.length === 0) {
+        notesGrid.classList.add("hidden"); emptyState.classList.remove("hidden");
+        emptyMessage.textContent = notes.length === 0 ? "Chưa có ghi chú nào." : "Không tìm thấy ghi chú phù hợp.";
+        return;
+      }
+      notesGrid.classList.remove("hidden"); emptyState.classList.add("hidden");
+
+      filtered.forEach(note => {
+        const card = document.createElement("article");
+        card.className = `note-card ${note.isPinned ? 'pinned' : ''}`;
+        card.setAttribute("data-color", note.color);
+        
+        const shortContent = note.content.length > 100 ? note.content.slice(0, 100) + "..." : note.content;
+        const tagsHtml = note.tags.length ? `<div class="note-card-tags">${note.tags.map(t => `<span class="tag-chip">#${escapeHTML(t)}</span>`).join("")}</div>` : "";
+        
+        card.innerHTML = `
+          <div>
+            <div class="note-card-top">
+              <div class="note-card-badges">
+                <span class="type-badge ${getBadgeClass(note.type)}">${escapeHTML(note.type)}</span>
+                ${note.isPinned ? `<span class="badge-pinned">Đã ghim</span>` : ""}
+              </div>
+              <div class="note-top-right">
+                <span class="note-date">${escapeHTML(note.date)}</span>
+                <button class="pin-btn ${note.isPinned ? 'active' : ''}" onclick="event.stopPropagation(); togglePin(${note.id})" title="Ghim">📌</button>
+              </div>
+            </div>
+            <h3 class="note-card-title">${escapeHTML(note.title)}</h3>
+            <p class="note-card-content">${escapeHTML(shortContent)}</p>
+            ${tagsHtml}
+          </div>
+          <div class="note-card-actions">
+            <button class="card-btn" onclick="event.stopPropagation(); openDetailModal(${note.id})">Xem</button>
+            <button class="card-btn edit" onclick="event.stopPropagation(); editNote(${note.id})">Sửa</button>
+            <button class="card-btn delete" onclick="event.stopPropagation(); requestDeleteNote(${note.id})">Xóa</button>
+          </div>
+        `;
+        card.addEventListener("click", () => openDetailModal(note.id));
+        notesGrid.appendChild(card);
+      });
+    }
+
+    /* =========================================================
+       MODAL CHI TIẾT & MODAL XÁC NHẬN
+       ========================================================= */
+    function openDetailModal(id) {
+      const note = notes.find(n => n.id === id);
+      if (!note) return;
+
+      activeDetailNoteId = id;
+      detailModalDialog.setAttribute("data-note-color", note.color || "default");
+      
+      detailModalBadge.textContent = note.type;
+      detailModalBadge.className = `type-badge ${getBadgeClass(note.type)}`;
+      detailModalTitle.textContent = note.title;
+
+      const createdFormatted = note.createdAt ? new Date(note.createdAt).toLocaleString("vi-VN") : "";
+      detailModalMeta.textContent = `Ngày tạo: ${note.date}  •  Thời gian lưu: ${createdFormatted}`;
+      detailModalContent.innerHTML = `<div class="md-content">${parseMarkdown(note.content)}</div>`;
+
+      const words = countWords(note.content);
+      detailReadingStats.textContent = `${words} từ • ~${Math.max(1, Math.ceil(words / 200))} phút đọc`;
+
+      const safeHref = sanitizeURL(note.url);
+      if (safeHref) {
+        detailModalUrlWrap.classList.remove("hidden");
+        detailModalUrl.href = safeHref;
+        detailModalUrl.textContent = note.url;
+      } else {
+        detailModalUrlWrap.classList.add("hidden");
+      }
+
+      detailModalTags.innerHTML = note.tags.map(t => `<span class="tag-chip">#${escapeHTML(t)}</span>`).join("");
+
+      if (note.aiSummary) {
+        modalAiBox.classList.remove("hidden");
+        modalAiSummary.textContent = note.aiSummary;
+      } else {
+        modalAiBox.classList.add("hidden");
+      }
+
+      modalQuizBox.classList.add("hidden");
+      detailModal.classList.remove("hidden");
+    }
+
+    function closeDetailModal() {
+      activeDetailNoteId = null;
+      detailModal.classList.add("hidden");
+    }
+
+    function showConfirmModal(title, message, callback) {
+      confirmTitle.textContent = title;
+      confirmMessage.textContent = message;
+      confirmCallback = callback;
+      confirmModal.classList.remove("hidden");
+    }
+
+    /* =========================================================
+       MODAL CHAT AI
+       ========================================================= */
+    let chatHistory = []; 
+
+    function openChatModal() {
+      aiChatModal.classList.remove("hidden");
+      renderChatMessages();
+      aiChatInput.focus();
+    }
+
+    function renderChatMessages() {
+      aiChatMessages.innerHTML = "";
+      if (chatHistory.length === 0) {
+        aiChatMessages.innerHTML = `<div class="chat-msg ai">Xin chào! Tôi có thể giúp bạn tìm kiếm hoặc tóm tắt ghi chú. Hãy hỏi tôi bất cứ điều gì.</div>`;
+        return;
+      }
+      chatHistory.forEach(msg => {
+        const div = document.createElement("div");
+        div.className = `chat-msg ${msg.role}`;
+        div.textContent = msg.text;
+        aiChatMessages.appendChild(div);
+      });
+      aiChatMessages.scrollTop = aiChatMessages.scrollHeight;
+    }
+
+    async function handleSendChat(e) {
+      e.preventDefault();
+      const text = aiChatInput.value.trim();
+      if (!text) return;
+
+      chatHistory.push({ role: "user", text });
+      aiChatInput.value = "";
+      renderChatMessages();
+      aiChatMessages.scrollTop = aiChatMessages.scrollHeight;
+
+      const loadingDiv = document.createElement("div");
+      loadingDiv.className = "chat-msg ai";
+      loadingDiv.textContent = "Đang suy nghĩ...";
+      aiChatMessages.appendChild(loadingDiv);
+      aiChatMessages.scrollTop = aiChatMessages.scrollHeight;
+
+      try {
+        const kw = text.toLowerCase();
+        const matched = notes.filter(n => n.title.toLowerCase().includes(kw) || n.content.toLowerCase().includes(kw));
+        
+        let reply = "";
+        if (matched.length > 0) {
+          reply = `Tôi tìm thấy ${matched.length} ghi chú liên quan:\n` + matched.map(n => `- ${n.title}`).join("\n");
+        } else {
+          reply = `Xin lỗi, tôi không tìm thấy ghi chú nào chứa từ khóa "${text}".`;
+        }
+
+        await new Promise(r => setTimeout(r, 600));
+        loadingDiv.remove();
+        
+        chatHistory.push({ role: "ai", text: reply });
+        renderChatMessages();
+      } catch (err) {
+        loadingDiv.remove();
+        chatHistory.push({ role: "ai", text: "Đã xảy ra lỗi khi tìm kiếm." });
+        renderChatMessages();
+      }
+    }
+
+    /* =========================================================
+       THỐNG KÊ (BIỂU ĐỒ)
+       ========================================================= */
+    function renderStats() {
+      statTotalNotes.textContent = notes.length;
+      const totalWords = notes.reduce((sum, n) => sum + countWords(n.content), 0);
+      statTotalWords.textContent = totalWords;
+      
+      if (notes.length > 0) {
+        const latest = [...notes].sort((a, b) => b.id - a.id)[0];
+        statLatestDate.textContent = latest.date;
+      } else {
+        statLatestDate.textContent = "—";
+      }
+
+      const typeCounts = { PDF: 0, Video: 0, Link: 0, "Ghi chú": 0 };
+      notes.forEach(n => typeCounts[n.type]++);
+      pieTotalLabel.textContent = notes.length;
+      
+      const colors = { PDF: "#B08D57", Video: "#0A0A0A", Link: "#6B7280", "Ghi chú": "#D1D5DB" };
+      let gradientStr = [];
+      let currentAngle = 0;
+      
+      Object.entries(typeCounts).forEach(([type, count]) => {
+        if (count > 0) {
+          const deg = (count / notes.length) * 360;
+          gradientStr.push(`${colors[type]} ${currentAngle}deg ${currentAngle + deg}deg`);
+          currentAngle += deg;
+        }
+      });
+      
+      if (gradientStr.length > 0) {
+        pieChart.style.background = `conic-gradient(${gradientStr.join(", ")})`;
+      } else {
+        pieChart.style.background = "var(--surface-muted)";
+      }
+
+      pieLegend.innerHTML = Object.entries(typeCounts).map(([type, count]) => `
+        <div class="legend-item">
+          <div class="legend-left">
+            <span class="legend-dot" style="background:${colors[type]}"></span>
+            <span>${type}</span>
+          </div>
+          <span>${count}</span>
+        </div>
+      `).join("");
+
+      const last7Days = [...Array(7)].map((_, i) => {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        return d.toISOString().split("T")[0];
+      }).reverse();
+
+      barChart7Days.innerHTML = last7Days.map(dateStr => {
+        const count = notes.filter(n => n.date === dateStr).length;
+        const heightPercent = notes.length > 0 ? (count / notes.length) * 100 : 0;
+        const label = dateStr.split("-").slice(1).join("/");
+        return `
+          <div class="bar-col">
+            <span class="bar-count">${count}</span>
+            <div class="bar-track"><div class="bar-fill" style="height:${Math.max(5, heightPercent)}%"></div></div>
+            <span class="bar-label">${label}</span>
+          </div>
+        `;
+      }).join("");
+
+      const tagFreq = {};
+      notes.forEach(n => n.tags.forEach(t => tagFreq[t] = (tagFreq[t] || 0) + 1));
+      const topTags = Object.entries(tagFreq).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      
+      topTagsList.innerHTML = topTags.length ? topTags.map(([tag, count]) => {
+        const percent = (count / notes.length) * 100;
+        return `
+          <div class="top-tag-row">
+            <span class="top-tag-name">#${escapeHTML(tag)}</span>
+            <div class="top-tag-bar-bg"><div class="top-tag-bar-fill" style="width:${percent}%"></div></div>
+            <span class="top-tag-count">${count}</span>
+          </div>
+        `;
+      }).join("") : "<p style='color:var(--text-muted); font-size:0.875rem;'>Chưa có dữ liệu thẻ.</p>";
+    }
+
+    /* =========================================================
+       EXPORT / IMPORT
+       ========================================================= */
+    function exportJSON() {
+      if (notes.length === 0) { showToast("Không có ghi chú để xuất!", "error"); return; }
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(notes, null, 2));
+      const dlAnchorElem = document.createElement("a");
+      dlAnchorElem.setAttribute("href", dataStr);
+      dlAnchorElem.setAttribute("download", `notes_backup_${getTodayDateString()}.json`);
+      dlAnchorElem.click();
+      showToast("Đã tải xuống file JSON!", "success");
+    }
+
+    function handleImport(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const imported = JSON.parse(event.target.result);
+          if (!Array.isArray(imported)) throw new Error("Dữ liệu không hợp lệ");
+          
+          pendingImportedNotes = imported.map(normalizeNote);
+          importModalMessage.textContent = `Tìm thấy ${pendingImportedNotes.length} ghi chú trong file. Bạn muốn Gộp vào dữ liệu hiện tại hay Ghi đè?`;
+          importConfirmModal.classList.remove("hidden");
+        } catch (err) {
+          showToast("File JSON không hợp lệ!", "error");
+        }
+        importFileInput.value = "";
+      };
+      reader.readAsText(file);
+    }
+
+    /* =========================================================
+       GẮN SỰ KIỆN (EVENT LISTENERS)
+       ========================================================= */
+    function bindEvents() {
+      themeToggleBtn.addEventListener("click", toggleTheme);
+
+      tabForm.addEventListener("click", () => switchScreen("form"));
+      tabList.addEventListener("click", () => switchScreen("list"));
+      tabStats.addEventListener("click", () => switchScreen("stats"));
+
+      titleInput.addEventListener("input", () => { updateProgressBar(); updatePreview(); });
+      contentInput.addEventListener("input", () => { updateCharCounter(); updateProgressBar(); updatePreview(); });
+      
+      typeCards.forEach(card => {
+        card.addEventListener("click", () => {
+          typeCards.forEach(c => c.classList.remove("selected"));
+          card.classList.add("selected");
+          selectedType = card.dataset.type;
+          urlGroup.classList.toggle("hidden", !(selectedType === "Link" || selectedType === "Video"));
+        });
+      });
+
+      colorDots.forEach(dot => {
+        dot.addEventListener("click", () => {
+          colorDots.forEach(d => d.classList.remove("selected"));
+          dot.classList.add("selected");
+          selectedColor = dot.dataset.color;
+        });
+      });
+
+      tagsWrapper.addEventListener("click", () => tagInput.focus());
+      tagInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          const newTag = tagInput.value.trim();
+          if (newTag && !tags.includes(newTag)) { tags.push(newTag); renderTags(); updateProgressBar(); updatePreview(); }
+          tagInput.value = "";
+        } else if (e.key === "Backspace" && tagInput.value === "" && tags.length > 0) {
+          tags.pop(); renderTags(); updateProgressBar(); updatePreview();
+        }
+      });
+
+      noteForm.addEventListener("submit", (e) => { e.preventDefault(); saveNote(); });
+      resetBtn.addEventListener("click", () => resetFormState());
+      cancelEditBtn.addEventListener("click", () => resetFormState());
+
+      aiSummarizeBtn.addEventListener("click", async () => {
+        const content = contentInput.value.trim();
+        if (!content) { showToast("Vui lòng nhập nội dung!", "error"); return; }
+        const orig = aiSummarizeBtn.textContent;
+        aiSummarizeBtn.disabled = true; aiSummarizeBtn.textContent = "Đang tóm tắt...";
+        const res = await summarizeWithAI(content);
+        currentAiSummary = res.summary; currentSuggestedTags = res.tags;
+        formAiSummary.textContent = currentAiSummary;
+        formAiTags.innerHTML = currentSuggestedTags.map(t => `<span class="ai-tag-pill">#${t}</span>`).join("");
+        applyAiTagsBtn.classList.remove("hidden"); formAiBox.classList.remove("hidden");
+        aiSummarizeBtn.disabled = false; aiSummarizeBtn.textContent = orig;
+      });
+
+      applyAiTagsBtn.addEventListener("click", () => {
+        currentSuggestedTags.forEach(t => { if (!tags.includes(t)) tags.push(t); });
+        renderTags(); updateProgressBar(); updatePreview(); showToast("Đã áp dụng thẻ AI!", "success");
+      });
+
+      suggestTitleBtn.addEventListener("click", async () => {
+        const content = contentInput.value.trim();
+        if (!content) { showToast("Nhập nội dung trước!", "error"); return; }
+        suggestTitleBtn.disabled = true; suggestTitleBtn.textContent = "...";
+        await new Promise(r => setTimeout(r, 400));
+        const words = content.split(/\s+/).slice(0, 4).join(" ");
+        const sug1 = `Tổng hợp: ${words}...`;
+        const sug2 = `Ghi chú về ${words.split(" ")[0]}...`;
+        const sug3 = `${getTodayDateString()} - ${words}...`;
+        
+        titleSuggestionsBox.innerHTML = `<span class="title-suggestions-label">Gợi ý:</span>` + 
+          [sug1, sug2, sug3].map(s => `<button type="button" class="title-suggestion-chip" onclick="document.getElementById('noteTitle').value='${escapeHTML(s)}'; document.getElementById('titleSuggestionsBox').classList.add('hidden'); updateProgressBar(); updatePreview();">${escapeHTML(s)}</button>`).join("");
+        titleSuggestionsBox.classList.remove("hidden");
+        suggestTitleBtn.disabled = false; suggestTitleBtn.textContent = "✨ Gợi ý tiêu đề";
+      });
+
+      searchInput.addEventListener("input", renderNotes);
+      filterType.addEventListener("change", renderNotes);
+      sortOrder.addEventListener("change", renderNotes);
+      filterTag.addEventListener("change", renderNotes);
+      addNewNoteBtn.addEventListener("click", () => { resetFormState(); switchScreen("form"); });
+      emptyAddBtn.addEventListener("click", () => { resetFormState(); switchScreen("form"); });
+
+      copyJsonBtn.addEventListener("click", () => {
+        navigator.clipboard.writeText(jsonOutput.textContent).then(() => showToast("Đã copy JSON!", "success"));
+      });
+      closeJsonBtn.addEventListener("click", () => jsonOutputBox.classList.add("hidden"));
+
+      exportJsonBtn.addEventListener("click", exportJSON);
+      importJsonBtn.addEventListener("click", () => importFileInput.click());
+      importFileInput.addEventListener("change", handleImport);
+      
+      importCancelBtn.addEventListener("click", () => { pendingImportedNotes = null; importConfirmModal.classList.add("hidden"); });
+      importMergeBtn.addEventListener("click", () => {
+        if (pendingImportedNotes) {
+          notes = [...pendingImportedNotes, ...notes];
+          persistNotesToStorage(); renderNotes(); switchScreen("list");
+          showToast("Đã gộp dữ liệu!", "success");
+        }
+        importConfirmModal.classList.add("hidden");
+      });
+      importOverwriteBtn.addEventListener("click", () => {
+        if (pendingImportedNotes) {
+          notes = [...pendingImportedNotes];
+          persistNotesToStorage(); renderNotes(); switchScreen("list");
+          showToast("Đã ghi đè dữ liệu!", "success");
+        }
+        importConfirmModal.classList.add("hidden");
+      });
+
+      closeDetailModalBtn.addEventListener("click", closeDetailModal);
+      modalCloseBtn.addEventListener("click", closeDetailModal);
+      modalEditBtn.addEventListener("click", () => { closeDetailModal(); editNote(activeDetailNoteId); });
+      modalDeleteBtn.addEventListener("click", () => { closeDetailModal(); requestDeleteNote(activeDetailNoteId); });
+      modalAiBtn.addEventListener("click", async () => {
+        const note = notes.find(n => n.id === activeDetailNoteId);
+        if (!note) return;
+        modalAiBtn.disabled = true; modalAiBtn.textContent = "...";
+        const res = await summarizeWithAI(note.content);
+        note.aiSummary = res.summary; persistNotesToStorage();
+        modalAiSummary.textContent = res.summary; modalAiBox.classList.remove("hidden");
+        modalAiBtn.disabled = false; modalAiBtn.textContent = "Tóm tắt lại bằng AI";
+      });
+
+      modalQuizBtn.addEventListener("click", () => {
+        const note = notes.find(n => n.id === activeDetailNoteId);
+        if (!note) return;
+        modalQuizBox.classList.remove("hidden");
+        modalQuizList.innerHTML = `<div class="quiz-item">
+          <div class="quiz-question">1. Nội dung chính của ghi chú "${note.title}" là gì?</div>
+          <div class="quiz-options">
+            <div class="quiz-option">A. ${note.content.slice(0, 20)}...</div>
+            <div class="quiz-option">B. Đáp án nhiễu 1</div>
+            <div class="quiz-option">C. Đáp án nhiễu 2</div>
+            <div class="quiz-option correct">D. Đáp án đúng</div>
+          </div>
+        </div>`;
+      });
+
+      openAiChatBtn.addEventListener("click", openChatModal);
+      closeAiChatBtn.addEventListener("click", () => aiChatModal.classList.add("hidden"));
+      closeAiChatFooterBtn.addEventListener("click", () => aiChatModal.classList.add("hidden"));
+      aiChatForm.addEventListener("submit", handleSendChat);
+      clearChatBtn.addEventListener("click", () => { chatHistory = []; renderChatMessages(); });
+
+      confirmCancelBtn.addEventListener("click", () => { confirmCallback = null; confirmModal.classList.add("hidden"); });
+      confirmOkBtn.addEventListener("click", () => {
+        if (confirmCallback) confirmCallback();
+        confirmCallback = null;
+        confirmModal.classList.add("hidden");
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          if (!confirmModal.classList.contains("hidden")) confirmCancelBtn.click();
+          if (!detailModal.classList.contains("hidden")) closeDetailModal();
+          if (!aiChatModal.classList.contains("hidden")) aiChatModal.classList.add("hidden");
+          if (!importConfirmModal.classList.contains("hidden")) importCancelBtn.click();
+        }
+        if (e.ctrlKey || e.metaKey) {
+          if (e.key === "n") { e.preventDefault(); resetFormState(); switchScreen("form"); titleInput.focus(); }
+          if (e.key === "s") { e.preventDefault(); if (currentScreen === "form") saveNote(); }
+          if (e.key === "f") { e.preventDefault(); if (currentScreen === "list") searchInput.focus(); }
+        }
+      });
+    }
+
+    clearAllDataBtn.addEventListener("click", () => {
+      showConfirmModal("Cảnh báo nguy hiểm!", "Bạn có chắc chắn muốn xóa TOÀN BỘ ghi chú? Hành động này không thể hoàn tác!", () => {
+        setTimeout(() => {
+          showConfirmModal("Xác nhận lần 2", "Dữ liệu sẽ bị xóa vĩnh viễn. Bạn thực sự chắc chắn chứ?", () => {
+            notes = []; persistNotesToStorage(); renderNotes(); renderStats();
+            showToast("Đã xóa toàn bộ dữ liệu!", "success");
+          });
+        }, 300);
+      });
+    });
+
+    /* =========================================================
+       CÁC TÍNH NĂNG NÂNG CAO MỚI (FOCUS, THEME, REMINDER, SHARE, MD)
+       ========================================================= */
+    
+    // 1. Focus Mode
+    let isFocusMode = false;
+    focusModeBtn.addEventListener("click", () => {
+      isFocusMode = !isFocusMode;
+      document.getElementById("screenForm").classList.toggle("focus-mode-active", isFocusMode);
+      document.getElementById("contentFormGroup").classList.toggle("focus-target", isFocusMode);
+      focusModeBtn.textContent = isFocusMode ? "✖ Thu nhỏ" : "⛶ Mở rộng";
+      if (isFocusMode) contentInput.focus();
+    });
+
+    // 2. Theme Color (Đổi màu accent)
+    const themes = [
+      { name: "Vàng đồng mặc định", color: "#B08D57", deep: "#9A7A49" },
+      { name: "Navy cổ điển", color: "#1E293B", deep: "#0F172A" },
+      { name: "Đen tuyền", color: "#0A0A0A", deep: "#262626" },
+      { name: "Xanh rêu trầm", color: "#3F4E4F", deep: "#2C3639" }
+    ];
+    let currentThemeIndex = 0;
+
+    themeColorBtn.addEventListener("click", () => {
+      currentThemeIndex = (currentThemeIndex + 1) % themes.length;
+      const theme = themes[currentThemeIndex];
+      
+      document.documentElement.style.setProperty('--accent', theme.color);
+      document.documentElement.style.setProperty('--accent-hover', theme.deep);
+      showToast(`Đã đổi màu: ${theme.name}`, "success");
+    });
+
+    // 3. Xử lý Markdown cơ bản
+    function parseMarkdown(text) {
+      if (!text) return "";
+      let html = escapeHTML(text);
+      html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+      html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+      html = html.replace(/^\- (.*)$/gm, '<li>$1</li>');
+      html = html.replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>');
+      return html;
+    }
+
+    // 4. Reminder (Kiểm tra nhắc nhở)
+    function checkReminders() {
+      const today = getTodayDateString();
+      const dueNotes = notes.filter(n => n.reminder === today);
+      if (dueNotes.length > 0) {
+        showToast(`Bạn có ${dueNotes.length} ghi chú cần xem lại hôm nay!`, "error", { duration: 6000 });
+        setTimeout(() => {
+          document.querySelectorAll('.note-card').forEach(card => {
+            const title = card.querySelector('.note-card-title').textContent;
+            if (dueNotes.some(n => n.title === title)) {
+              card.classList.add('reminder-due');
+            }
+          });
+        }, 500);
+      }
+    }
+
+    // 5. Chia sẻ Ghi chú (Base64 URL)
+    modalShareBtn.addEventListener("click", () => {
+      const note = notes.find(n => n.id === activeDetailNoteId);
+      if (!note) return;
+      
+      try {
+        const jsonStr = JSON.stringify(note);
+        const base64 = btoa(encodeURIComponent(jsonStr));
+        const shareUrl = `${window.location.origin}${window.location.pathname}?share=${base64}`;
+        
+        navigator.clipboard.writeText(shareUrl).then(() => {
+          showToast("Đã copy link chia sẻ vào bộ nhớ tạm!", "success");
+        });
+      } catch (e) {
+        showToast("Không thể tạo link chia sẻ!", "error");
+      }
+    });
+
+    // Hàm đọc dữ liệu từ link chia sẻ khi mở app
+    function loadSharedNote() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const shareData = urlParams.get('share');
+      if (shareData) {
+        try {
+          const jsonStr = decodeURIComponent(atob(shareData));
+          const note = JSON.parse(jsonStr);
+          notes = [normalizeNote(note)]; 
+          showToast("Đã tải ghi chú được chia sẻ!", "success");
+          switchScreen("list");
+          window.history.replaceState({}, document.title, window.location.pathname);
+        } catch (e) {
+          console.error("Lỗi giải mã link chia sẻ", e);
+        }
+      }
+    }
+
+    /* =========================================================
+       KHỞI TẠO
+       ========================================================= */
+    function init() {
+      initTheme();
+      loadNotesFromStorage();
+      loadSharedNote();
+      dateInput.value = getTodayDateString();
+      renderTags();
+      updateCharCounter();
+      updateProgressBar();
+      updateStatsBar();
+      bindEvents();
+      setTimeout(checkReminders, 1000);
+    }
+
+    init();
+  </script>
+</body>
+</html>
