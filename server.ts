@@ -504,7 +504,26 @@ app.post('/api/reminders/send-email', async (req, res) => {
     res.status(500).json({error: message});
   }
 });
+app.get('/robots.txt', (_req, res) => {
+  res.type('text/plain');
+  res.send(`User-agent: *
+Allow: /
 
+Sitemap: https://quan-li-ghi-chu.onrender.com/sitemap.xml`);
+});
+
+app.get('/sitemap.xml', (_req, res) => {
+  res.type('application/xml');
+  res.send(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://quan-li-ghi-chu.onrender.com/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>`);
+});
 async function startServer() {
   const port = Number(process.env.PORT) || 3000;
 
