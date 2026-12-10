@@ -314,7 +314,7 @@ app.post('/api/ai/chat', async (req, res) => {
       )
       .join('\n');
 
-    const thinkingLevel = deepThinking ? ThinkingLevel.XHIGH : ThinkingLevel.HIGH;
+    const thinkingLevel = deepThinking ? ThinkingLevel.HIGH : ThinkingLevel.MEDIUM;
     const ai = getAiClient();
 
     if (useWebSearch) {
