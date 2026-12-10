@@ -11,7 +11,7 @@ const __dirname = path.dirname(__filename);
 const app = express();
 app.use(express.json({limit: '2mb'}));
 
-const FREE_SMART_MODEL = 'gemini-4-hydrogen';
+const FREE_SMART_MODEL = 'gemini-2.5-flash';
 
 function getAiClient() {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
