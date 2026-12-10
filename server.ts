@@ -26,7 +26,27 @@ function getAiClient() {
       },
     },
   });
-}
+const MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3-flash'];
+
+async function generateWithFallback(
+  ai: GoogleGenAI,
+  params: Omit<Parameters<typeof ai.models.generateContent>[0], 'model'>,
+) {
+  let lastError: unknown;
+  for (const model of MODELS) {
+    try {
+      return await ai.models.generateContent({ ...params, model });
+    } catch (err) {
+      lastError = err;
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes('503') || msg.includes('UNAVAILABLE') || msg.includes('404')) {
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastError;
+}}
 
 app.post('/api/ai/summarize', async (req, res) => {
   try {
@@ -38,8 +58,7 @@ app.post('/api/ai/summarize', async (req, res) => {
     }
 
     const ai = getAiClient();
-    const response = await ai.models.generateContent({
-      model: FREE_SMART_MODEL,
+    const response = await generateWithFallback(ai, {
       contents: `Phân tích ghi chú sau và trả về bản tóm tắt thông minh bằng tiếng Việt.\n\nTiêu đề: ${title || '(Chưa đặt)'}\nNội dung: ${content}`,
       config: {
         thinkingConfig: {thinkingLevel: ThinkingLevel.HIGH},
@@ -109,8 +128,7 @@ app.post('/api/ai/suggest-titles', async (req, res) => {
     }
 
     const ai = getAiClient();
-    const response = await ai.models.generateContent({
-      model: FREE_SMART_MODEL,
+    await generateWithFallback(ai, {
       contents: `Dựa trên nội dung ghi chú loại "${type}" dưới đây, hãy đề xuất 3 tiêu đề tiếng Việt ngắn gọn, chuẩn xác và dễ tìm kiếm (mỗi tiêu đề dưới 70 ký tự).\n\nNội dung: ${content}`,
       config: {
         thinkingConfig: {thinkingLevel: ThinkingLevel.LOW},
@@ -154,8 +172,7 @@ app.post('/api/ai/enhance', async (req, res) => {
         return;
       }
 
-      const response = await ai.models.generateContent({
-        model: FREE_SMART_MODEL,
+      await generateWithFallback(ai, {
         contents: `Hãy đọc nội dung từ đường dẫn ${url} và viết một ghi chú tiếng Việt ngắn gọn, rõ ràng (dưới 460 ký tự, có thể dùng gạch đầu dòng Markdown) nêu bật nội dung chính và giá trị cốt lõi của trang này.${title ? ` Tiêu đề tham khảo: ${title}` : ''}`,
         config: {
           thinkingConfig: {thinkingLevel: ThinkingLevel.HIGH},
@@ -226,8 +243,7 @@ app.post('/api/ai/quiz', async (req, res) => {
     }
 
     const ai = getAiClient();
-    const response = await ai.models.generateContent({
-      model: FREE_SMART_MODEL,
+    await generateWithFallback(ai, {
       contents: `Từ ghi chú dưới đây, hãy tạo 4 câu hỏi trắc nghiệm ôn tập thông minh bằng tiếng Việt (ưu tiên hiểu bản chất và vận dụng, không hỏi máy móc). Mỗi câu có đúng 4 phương án, chỉ số đáp án đúng (0 đến 3) và phần giải thích ngắn gọn.\n\nTiêu đề: ${title}\nNội dung: ${content}`,
       config: {
         thinkingConfig: {thinkingLevel: ThinkingLevel.HIGH},
@@ -318,8 +334,7 @@ app.post('/api/ai/chat', async (req, res) => {
     const ai = getAiClient();
 
     if (useWebSearch) {
-      const response = await ai.models.generateContent({
-        model: FREE_SMART_MODEL,
+      await generateWithFallback(ai, {
         contents: `Bạn là trợ lý AI thông minh hỗ trợ quản lý ghi chú cá nhân và tra cứu kiến thức thực tế. Hãy trả lời bằng tiếng Việt rõ ràng, có cấu trúc Markdown (**in đậm**, danh sách gạch đầu dòng) khi cần. Nếu nhắc tới ghi chú của người dùng, hãy gắn mã [ID:số_id] ngay sau tên ghi chú để hệ thống liên kết.\n\nDanh sách ghi chú cá nhân:\n${formattedNotes || '(Chưa có ghi chú nào)'}\n\n${recentHistory ? `Ngữ cảnh hội thoại trước:\n${recentHistory}\n\n` : ''}Câu hỏi hiện tại: ${question}`,
         config: {
           thinkingConfig: {thinkingLevel},
